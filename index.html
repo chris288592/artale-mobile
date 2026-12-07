@@ -80,7 +80,7 @@
     <div id="btnJunk" class="chip active" onclick="toggleOpt('junk')">✨ 隱藏藥水/礦/箭</div>
     <div id="btnScroll" class="chip" onclick="toggleOpt('scroll')">📜 只看卷軸</div>
     <div id="btnMatch" class="chip" onclick="toggleOpt('match')">🎯 只顯示符合</div>
-    <div id="btnAll" class="chip" onclick="toggleOpt('all')">🔍 含冷門怪</div>
+    <div id="btnAll" class="chip" onclick="toggleOpt('all')">🔍 含無資料怪</div>
   </div>
 </header>
 
@@ -107,13 +107,17 @@
 <script>
 window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
 const BASE = 'https://a2983456456.github.io/artale-drop/';
-const CACHE_KEY = 'artale_mobile_v9';
+const CACHE_KEY = 'artale_mobile_v10';
 const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
 const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
 
 let allMobs = [], filtered = [], shown = 0, toastTimer = null;
 let opt = { iconOnly: true, junk: true, scroll: false, match: false, all: false };
 let selWeak = new Set(), selArea = new Set();
+
+function normKey(s) {
+  return String(s || '').trim().replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')');
+}
 
 function showToast(txt) {
   const t = document.getElementById('toast');
@@ -147,39 +151,40 @@ async function fetchJson(f) {
   return r.json();
 }
 
+function buildNormDict(obj) {
+  const dict = {};
+  if (!obj || typeof obj !== 'object') return dict;
+  for (const [k, v] of Object.entries(obj)) {
+    dict[k.trim()] = v;
+    dict[normKey(k)] = v;
+  }
+  return dict;
+}
+
 function parseItemIds(raw, outMap) {
   if (!raw) return;
   if (Array.isArray(raw)) {
-    raw.forEach(entry => {
-      if (Array.isArray(entry) && entry.length >= 2) parseItemIds({ [entry[0]]: entry[1] }, outMap);
-      else if (entry && typeof entry === 'object') {
-        const nm = entry.name || entry.itemName || entry['名稱'];
-        const id = String(entry.id || entry.itemId || '').replace(/\D/g, '');
-        if (nm && id) outMap[nm.trim()] = id;
+    raw.forEach(e => {
+      if (Array.isArray(e) && e.length >= 2) parseItemIds({ [e[0]]: e[1] }, outMap);
+      else if (e && typeof e === 'object') {
+        const nm = e.name || e.itemName || e['名稱'], id = String(e.id || e.itemId || '').replace(/\D/g, '');
+        if (nm && id) { outMap[nm.trim()] = id; outMap[normKey(nm)] = id; }
       }
     });
     return;
   }
   if (typeof raw !== 'object') return;
   for (const [k, v] of Object.entries(raw)) {
-    if (k === 'item' || k === 'items' || k === 'equip' || k === 'etc' || k === 'consume') {
-      parseItemIds(v, outMap);
-    } else if (/^\d+$/.test(k.trim()) && typeof v === 'string') {
-      outMap[v.trim()] = k.trim();
-    } else if (typeof v === 'string' || typeof v === 'number') {
-      const id = String(v).replace(/\D/g, '');
-      if (id) outMap[k.trim()] = id;
-    } else if (v && typeof v === 'object') {
-      const id = String(v.id || v.itemId || '').replace(/\D/g, '');
-      if (id) outMap[k.trim()] = id;
-    }
+    if (['item','items','equip','etc','consume'].includes(k)) parseItemIds(v, outMap);
+    else if (/^\d+$/.test(k.trim()) && typeof v === 'string') { outMap[v.trim()] = k.trim(); outMap[normKey(v)] = k.trim(); }
+    else if (typeof v === 'string' || typeof v === 'number') { const id = String(v).replace(/\D/g, ''); if (id) { outMap[k.trim()] = id; outMap[normKey(k)] = id; } }
+    else if (v && typeof v === 'object') { const id = String(v.id || v.itemId || '').replace(/\D/g, ''); if (id) { outMap[k.trim()] = id; outMap[normKey(k)] = id; } }
   }
 }
 
 function guessScrollId(name) {
   if (!name.includes('卷軸')) return '';
   if (name.includes('100%')) return '2040000';
-  if (name.includes('60%')) return '2040001';
   if (name.includes('10%')) return '2040002';
   if (name.includes('70%')) return '2040003';
   if (name.includes('30%')) return '2040004';
@@ -203,40 +208,41 @@ async function initData(bypass = false) {
       fetchJson('area.json').catch(() => []), fetchJson('alias.json').catch(() => ({})), fetchJson('item.json').catch(() => ({}))
     ]);
     const areas = (Array.isArray(areaRaw) ? areaRaw : Object.keys(areaRaw || {})).map(a => typeof a === 'string' ? a : (a.name || '')).filter(Boolean);
-    const idMap = {};
-    parseItemIds(itemRaw, idMap);
-    const mobIdMap = (itemRaw && itemRaw.mob) ? itemRaw.mob : {};
+    const idMap = {}; parseItemIds(itemRaw, idMap);
+    const mobIdMap = buildNormDict((itemRaw && itemRaw.mob) ? itemRaw.mob : {});
+    const dropDict = buildNormDict(dropRaw);
+    const mapDict = buildNormDict(mapRaw);
+    const aliasDict = buildNormDict(aliasRaw);
 
     allMobs = Object.entries(mobRaw || {}).map(([rawName, info]) => {
       const name = rawName.trim();
+      const nk = normKey(name);
       if (!name || !info || /test|測試|dummy|gm/i.test(name)) return null;
       const isArr = Array.isArray(info);
       const hp = isArr ? info[1] : (info.HP ?? info.hp ?? '-');
       if (!isNaN(Number(String(hp).replace(/,/g,''))) && Number(String(hp).replace(/,/g,'')) <= 0) return null;
-      const mobId = isArr ? String(info[8]||'').replace(/\D/g,'') : String(info.id || mobIdMap[name] || '').replace(/\D/g,'');
+      const mobId = isArr ? String(info[8]||'').replace(/\D/g,'') : String(info.id || mobIdMap[name] || mobIdMap[nk] || '').replace(/\D/g,'');
       const tail = isArr ? JSON.stringify(info.slice(9)) : JSON.stringify(info);
       const weak = WEAKS.filter(w => tail.includes(w));
-      const rawDrops = dropRaw[name] || (!isArr && info.drops) || [];
+      const rawDrops = dropDict[name] || dropDict[nk] || (!isArr && info.drops) || [];
       const drops = (Array.isArray(rawDrops) ? rawDrops : Object.keys(rawDrops)).map(d => {
         const b = (typeof d === 'string' ? d : (d.name || '')).trim();
         if (!b) return null;
-        const al = (aliasRaw[b] || '').trim();
-        const foundId = idMap[b] || idMap[al] || guessScrollId(b);
-        return { name: al && al !== b ? `${b}(${al})` : b, id: foundId };
+        const al = String(aliasDict[b] || aliasDict[normKey(b)] || '').trim();
+        return { name: al && al !== b ? `${b}(${al})` : b, id: idMap[b] || idMap[normKey(b)] || idMap[al] || idMap[normKey(al)] || guessScrollId(b) };
       }).filter(Boolean);
-      const rawMaps = mapRaw[name] || (!isArr && info.maps) || [];
+      const rawMaps = mapDict[name] || mapDict[nk] || (!isArr && info.maps) || [];
       const maps = (Array.isArray(rawMaps) ? rawMaps : Object.keys(rawMaps)).map(mp => String(mp).replace(':', '：'));
       return {
         name, mobId, lv: Number(isArr ? info[0] : (info.level ?? 0)), hp,
         exp: isArr ? info[3] : (info.exp ?? '-'), acc: isArr ? info[7] : (info['命中需求'] ?? '-'),
-        weak, drops, maps, common: drops.length > 0 && maps.length > 0
+        weak, drops, maps, common: drops.length > 0 || maps.length > 0
       };
     }).filter(Boolean).sort((a, b) => a.lv - b.lv);
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas }));
     buildFilters(areas);
-    st.textContent = '已同步最新資料';
-    renderList(true);
+    st.textContent = '已同步最新資料'; renderList(true);
   } catch (err) {
     document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
   }
@@ -261,16 +267,12 @@ function buildFilters(areas) {
 }
 
 function imgErr(el, type, id, name) {
-  const step = Number(el.dataset.step || 0);
-  const numId = Number(id);
+  const step = Number(el.dataset.step || 0), numId = Number(id);
   if (numId && step === 0) {
     el.dataset.step = '1';
-    el.src = type === 'mob'
-      ? `https://maplestory.io/api/GMS/83/mob/${numId}/render/stand`
-      : `https://maplestory.io/api/GMS/83/item/${numId}/icon`;
+    el.src = type === 'mob' ? `https://maplestory.io/api/GMS/83/mob/${numId}/render/stand` : `https://maplestory.io/api/GMS/83/item/${numId}/icon`;
   } else if (numId && step === 1 && type === 'item') {
-    el.dataset.step = '2';
-    el.src = `https://maplestory.io/api/SEA/198/item/${numId}/icon`;
+    el.dataset.step = '2'; el.src = `https://maplestory.io/api/SEA/198/item/${numId}/icon`;
   } else if (type === 'mob') {
     el.parentElement.style.display = 'none';
   } else if (opt.iconOnly && name) {
@@ -292,8 +294,7 @@ function renderList(reset) {
       if (selArea.size && !m.maps.some(mp => [...selArea].some(a => mp.startsWith(a)))) return false;
       return !kw || m.name.toLowerCase().includes(kw) || m.maps.some(mp => mp.toLowerCase().includes(kw)) || m.drops.some(d => d.name.toLowerCase().includes(kw));
     });
-    shown = 0;
-    document.getElementById('cardContainer').innerHTML = '';
+    shown = 0; document.getElementById('cardContainer').innerHTML = '';
   }
   const box = document.getElementById('cardContainer');
   filtered.slice(shown, shown + 30).forEach((m, i) => {
@@ -308,16 +309,12 @@ function renderList(reset) {
     }).join('');
 
     const dHtml = drops.length ? drops.map(d => {
-      const isScroll = d.name.includes('卷軸');
-      const isMatch = kw && d.name.toLowerCase().includes(kw);
-      const safeName = d.name.replace(/'/g, "\\'");
+      const isScroll = d.name.includes('卷軸'), isMatch = kw && d.name.toLowerCase().includes(kw), safeName = d.name.replace(/'/g, "\\'");
       const imgUrl = d.id ? `https://maplestory.io/api/GMS/83/item/${Number(d.id)}/icon` : '';
       if (opt.iconOnly) {
         const pct = (d.name.match(/(\d+%)/) || [])[1] || '';
-        const inner = imgUrl
-          ? `<img src="${imgUrl}" loading="lazy" onerror="imgErr(this,'item','${d.id}','${safeName}')" />`
-          : `<span class="fallback-txt">${d.name.replace(/\(.*?\)/g,'')}</span>`;
-        return `<div class="drop-icon-box ${isScroll?'scroll':''} ${isMatch?'match':''}" title="${d.name}" onclick="showToast('${safeName}')">${inner}${pct?`<span class="pct-tag">${pct}</span>`:''}</div>`;
+        const inner = imgUrl ? `<img src="${imgUrl}" loading="lazy" onerror="imgErr(this,'item','${d.id}','${safeName}')" />` : `<span class="fallback-txt">${d.name.replace(/\(.*?\)/g,'')}</span>`;
+        return `<div class="drop-icon-box ${isScroll?'scroll':''} ${isMatch?'match':''}" onclick="showToast('${safeName}')">${inner}${pct?`<span class="pct-tag">${pct}</span>`:''}</div>`;
       }
       const img = imgUrl ? `<img src="${imgUrl}" loading="lazy" onerror="imgErr(this,'item','${d.id}','')" />` : '';
       return `<span class="drop-item ${isScroll?'scroll':''} ${isMatch?'match':''}" onclick="showToast('${safeName}')">${img}<span>${d.name}</span></span>`;
@@ -325,8 +322,7 @@ function renderList(reset) {
 
     const mImg = m.mobId ? `<div class="mob-img-box"><img src="${BASE}image/${m.mobId}.png" loading="lazy" onerror="imgErr(this,'mob','${m.mobId}','')" /></div>` : '';
     const mid = 'm_' + (shown + i);
-    const card = document.createElement('div');
-    card.className = 'mob-card';
+    const card = document.createElement('div'); card.className = 'mob-card';
     card.innerHTML = `
       <div class="mob-top">${mImg}
         <div class="mob-info-col">
