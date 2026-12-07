@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Artale 掉落速查（手機版）</title>
+<style>
+  :root { --bg:#f4f6f9; --card:#fff; --pri:#2563eb; --pri-l:#eff6ff; --txt:#1e293b; --sub:#64748b; --bd:#e2e8f0; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif; background:var(--bg); color:var(--txt); padding-bottom:50px; }
+  header { position:sticky; top:0; z-index:100; background:var(--card); padding:10px 12px; border-bottom:1px solid var(--bd); box-shadow:0 2px 6px rgba(0,0,0,.04); }
+  .top-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .app-title { font-size:16px; font-weight:700; }
+  .sync-btn { font-size:12px; padding:4px 10px; border-radius:99px; border:1px solid var(--bd); background:#f8fafc; color:var(--sub); cursor:pointer; }
+  .search-box { display:flex; gap:8px; }
+  #searchInput { flex:1; font-size:16px; padding:9px 12px; border:1.5px solid var(--bd); border-radius:10px; outline:none; background:#f8fafc; }
+  #searchInput:focus { border-color:var(--pri); background:#fff; }
+  .clear-btn { padding:0 12px; font-size:14px; border:none; border-radius:10px; background:#e2e8f0; color:#334155; font-weight:600; cursor:pointer; }
+  .quick-bar { display:flex; gap:6px; margin-top:8px; overflow-x:auto; scrollbar-width:none; }
+  .quick-bar::-webkit-scrollbar { display:none; }
+  .chip { white-space:nowrap; font-size:13px; padding:5px 11px; border-radius:99px; border:1px solid var(--bd); background:#fff; cursor:pointer; user-select:none; }
+  .chip.active { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
+  #filterDrawer { display:none; background:var(--card); padding:12px; border-bottom:1px solid var(--bd); }
+  #filterDrawer.open { display:block; }
+  .filter-group { margin-bottom:10px; }
+  .filter-label { font-size:12px; font-weight:700; color:var(--sub); margin-bottom:5px; display:block; }
+  .level-row { display:flex; align-items:center; gap:8px; }
+  .level-row input { width:85px; font-size:16px; padding:5px 8px; border:1px solid var(--bd); border-radius:8px; }
+  .tag-grid { display:flex; flex-wrap:wrap; gap:6px; }
+  main { padding:10px 12px; max-width:640px; margin:0 auto; }
+  .status-bar { font-size:12px; color:var(--sub); margin-bottom:8px; display:flex; justify-content:space-between; }
+  .mob-card { background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px; border:1px solid var(--bd); }
+  .mob-top { display:flex; gap:10px; align-items:center; margin-bottom:6px; }
+  .mob-img-box { width:52px; height:52px; border-radius:10px; background:#f8fafc; border:1px solid var(--bd); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .mob-img-box img { max-width:44px; max-height:44px; object-fit:contain; image-rendering:pixelated; }
+  .mob-info-col { flex:1; min-width:0; }
+  .mob-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:3px; }
+  .mob-name { font-size:16px; font-weight:700; }
+  .mob-lv { font-size:12px; font-weight:700; color:var(--pri); background:var(--pri-l); padding:2px 7px; border-radius:6px; }
+  .mob-stats { font-size:12px; color:var(--sub); line-height:1.4; }
+  .weak-tags { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px; }
+  .weak-badge { font-size:11px; padding:2px 6px; border-radius:5px; background:#fee2e2; color:#b91c1c; font-weight:600; }
+  .weak-badge.holy { background:#fef9c3; color:#854d0e; }
+  .weak-badge.ice { background:#e0f2fe; color:#0369a1; }
+  .weak-badge.lightning { background:#f3e8ff; color:#6b21a8; }
+  .weak-badge.poison { background:#dcfce7; color:#15803d; }
+  .drops-wrap { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .drop-item { display:inline-flex; align-items:center; gap:4px; font-size:13px; padding:4px 8px; border-radius:7px; background:#e0e7ff; color:#3730a3; cursor:pointer; }
+  .drop-item img { width:20px; height:20px; object-fit:contain; image-rendering:pixelated; }
+  .drop-item.scroll { background:#fef3c7; color:#92400e; font-weight:600; }
+  .drop-item.match { outline:2px solid #f59e0b; background:#fef08a; color:#713f12; font-weight:700; }
+  .drop-icon-box { position:relative; width:44px; height:44px; border-radius:9px; background:#f8fafc; border:1.5px solid #cbd5e1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:3px; text-align:center; }
+  .drop-icon-box.scroll { background:#fffbeb; border-color:#f59e0b; }
+  .drop-icon-box.match { outline:2.5px solid #ef4444; background:#fef08a; }
+  .drop-icon-box img { width:32px; height:32px; object-fit:contain; image-rendering:pixelated; }
+  .drop-icon-box .pct-tag { position:absolute; right:1px; bottom:1px; font-size:9px; font-weight:700; background:rgba(146,64,14,.92); color:#fff; padding:0 3px; border-radius:4px; line-height:1.3; }
+  .drop-icon-box .fallback-txt { font-size:10px; line-height:1.15; color:#334155; word-break:break-all; overflow:hidden; max-height:38px; }
+  .map-toggle { margin-top:8px; padding-top:7px; border-top:1px dashed var(--bd); font-size:12px; color:var(--pri); font-weight:600; cursor:pointer; }
+  .map-list { display:none; margin:5px 0 0; padding-left:16px; font-size:12px; color:#475569; line-height:1.6; }
+  .map-list.open { display:block; }
+  .load-more { width:100%; padding:11px; font-size:14px; font-weight:600; background:var(--card); border:1px solid var(--bd); border-radius:10px; color:var(--pri); }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,.92); color:#fff; padding:8px 16px; border-radius:99px; font-size:13px; font-weight:600; z-index:999; opacity:0; pointer-events:none; transition:opacity .2s; white-space:nowrap; max-width:90vw; overflow:hidden; text-overflow:ellipsis; }
+  #toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top-row">
+    <span class="app-title">🍁 Artale 掉落速查</span>
+    <button class="sync-btn" onclick="forceSync()">↻ 同步最新資料</button>
+  </div>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜怪物、卷軸、裝備、地圖..." autocomplete="off" />
+    <button class="clear-btn" onclick="clearSearch()">清除</button>
+  </div>
+  <div class="quick-bar">
+    <div id="btnFilter" class="chip" onclick="toggleOpt('drawer')">⚙️ 篩選</div>
+    <div id="btnIconOnly" class="chip active" onclick="toggleOpt('iconOnly')">🧩 掉落純圖示</div>
+    <div id="btnJunk" class="chip active" onclick="toggleOpt('junk')">✨ 隱藏藥水/礦/箭</div>
+    <div id="btnScroll" class="chip" onclick="toggleOpt('scroll')">📜 只看卷軸</div>
+    <div id="btnMatch" class="chip" onclick="toggleOpt('match')">🎯 只顯示符合</div>
+    <div id="btnAll" class="chip" onclick="toggleOpt('all')">🔍 含冷門怪</div>
+  </div>
+</header>
+
+<div id="filterDrawer">
+  <div class="filter-group">
+    <span class="filter-label">等級範圍</span>
+    <div class="level-row">
+      <input id="minLv" type="number" inputmode="numeric" placeholder="最低" oninput="renderList(true)" />
+      <span>～</span>
+      <input id="maxLv" type="number" inputmode="numeric" placeholder="最高" oninput="renderList(true)" />
+    </div>
+  </div>
+  <div class="filter-group"><span class="filter-label">屬性弱點</span><div id="weakFilters" class="tag-grid"></div></div>
+  <div class="filter-group" style="margin:0"><span class="filter-label">出沒區域</span><div id="areaFilters" class="tag-grid"></div></div>
+</div>
+
+<main>
+  <div class="status-bar"><span id="resultCount">載入中...</span><span id="dataStatus"></span></div>
+  <div id="cardContainer"></div>
+  <button id="loadMoreBtn" class="load-more" style="display:none" onclick="renderList(false)">顯示更多結果</button>
+</main>
+<div id="toast"></div>
+
+<script>
+window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
+const BASE = 'https://a2983456456.github.io/artale-drop/';
+const CACHE_KEY = 'artale_mobile_v9';
+const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
+const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
+
+let allMobs = [], filtered = [], shown = 0, toastTimer = null;
+let opt = { iconOnly: true, junk: true, scroll: false, match: false, all: false };
+let selWeak = new Set(), selArea = new Set();
+
+function showToast(txt) {
+  const t = document.getElementById('toast');
+  t.textContent = txt; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function toggleOpt(k) {
+  if (k === 'drawer') {
+    document.getElementById('filterDrawer').classList.toggle('open');
+    document.getElementById('btnFilter').classList.toggle('active');
+    return;
+  }
+  opt[k] = !opt[k];
+  const mapBtn = { iconOnly:'btnIconOnly', junk:'btnJunk', scroll:'btnScroll', match:'btnMatch', all:'btnAll' };
+  document.getElementById(mapBtn[k]).classList.toggle('active', opt[k]);
+  renderList(true);
+}
+
+function clearSearch() {
+  ['searchInput','minLv','maxLv'].forEach(id => document.getElementById(id).value = '');
+  selWeak.clear(); selArea.clear();
+  document.querySelectorAll('#weakFilters .chip, #areaFilters .chip').forEach(el => el.classList.remove('active'));
+  renderList(true);
+}
+
+async function fetchJson(f) {
+  const r = await fetch(BASE + f + '?t=' + Date.now());
+  if (!r.ok) throw new Error('讀取失敗: ' + f);
+  return r.json();
+}
+
+function parseItemIds(raw, outMap) {
+  if (!raw) return;
+  if (Array.isArray(raw)) {
+    raw.forEach(entry => {
+      if (Array.isArray(entry) && entry.length >= 2) parseItemIds({ [entry[0]]: entry[1] }, outMap);
+      else if (entry && typeof entry === 'object') {
+        const nm = entry.name || entry.itemName || entry['名稱'];
+        const id = String(entry.id || entry.itemId || '').replace(/\D/g, '');
+        if (nm && id) outMap[nm.trim()] = id;
+      }
+    });
+    return;
+  }
+  if (typeof raw !== 'object') return;
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === 'item' || k === 'items' || k === 'equip' || k === 'etc' || k === 'consume') {
+      parseItemIds(v, outMap);
+    } else if (/^\d+$/.test(k.trim()) && typeof v === 'string') {
+      outMap[v.trim()] = k.trim();
+    } else if (typeof v === 'string' || typeof v === 'number') {
+      const id = String(v).replace(/\D/g, '');
+      if (id) outMap[k.trim()] = id;
+    } else if (v && typeof v === 'object') {
+      const id = String(v.id || v.itemId || '').replace(/\D/g, '');
+      if (id) outMap[k.trim()] = id;
+    }
+  }
+}
+
+function guessScrollId(name) {
+  if (!name.includes('卷軸')) return '';
+  if (name.includes('100%')) return '2040000';
+  if (name.includes('60%')) return '2040001';
+  if (name.includes('10%')) return '2040002';
+  if (name.includes('70%')) return '2040003';
+  if (name.includes('30%')) return '2040004';
+  return '2040001';
+}
+
+async function initData(bypass = false) {
+  const st = document.getElementById('dataStatus');
+  if (!bypass) {
+    try {
+      const c = JSON.parse(localStorage.getItem(CACHE_KEY));
+      if (c && c.mobs && c.mobs.length) {
+        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = '已載入快取'; renderList(true); return;
+      }
+    } catch (e) {}
+  }
+  document.getElementById('resultCount').textContent = '下載最新資料與圖鑑索引中...';
+  try {
+    const [mobRaw, dropRaw, mapRaw, areaRaw, aliasRaw, itemRaw] = await Promise.all([
+      fetchJson('mob.json'), fetchJson('drop_data.json'), fetchJson('map.json'),
+      fetchJson('area.json').catch(() => []), fetchJson('alias.json').catch(() => ({})), fetchJson('item.json').catch(() => ({}))
+    ]);
+    const areas = (Array.isArray(areaRaw) ? areaRaw : Object.keys(areaRaw || {})).map(a => typeof a === 'string' ? a : (a.name || '')).filter(Boolean);
+    const idMap = {};
+    parseItemIds(itemRaw, idMap);
+    const mobIdMap = (itemRaw && itemRaw.mob) ? itemRaw.mob : {};
+
+    allMobs = Object.entries(mobRaw || {}).map(([rawName, info]) => {
+      const name = rawName.trim();
+      if (!name || !info || /test|測試|dummy|gm/i.test(name)) return null;
+      const isArr = Array.isArray(info);
+      const hp = isArr ? info[1] : (info.HP ?? info.hp ?? '-');
+      if (!isNaN(Number(String(hp).replace(/,/g,''))) && Number(String(hp).replace(/,/g,'')) <= 0) return null;
+      const mobId = isArr ? String(info[8]||'').replace(/\D/g,'') : String(info.id || mobIdMap[name] || '').replace(/\D/g,'');
+      const tail = isArr ? JSON.stringify(info.slice(9)) : JSON.stringify(info);
+      const weak = WEAKS.filter(w => tail.includes(w));
+      const rawDrops = dropRaw[name] || (!isArr && info.drops) || [];
+      const drops = (Array.isArray(rawDrops) ? rawDrops : Object.keys(rawDrops)).map(d => {
+        const b = (typeof d === 'string' ? d : (d.name || '')).trim();
+        if (!b) return null;
+        const al = (aliasRaw[b] || '').trim();
+        const foundId = idMap[b] || idMap[al] || guessScrollId(b);
+        return { name: al && al !== b ? `${b}(${al})` : b, id: foundId };
+      }).filter(Boolean);
+      const rawMaps = mapRaw[name] || (!isArr && info.maps) || [];
+      const maps = (Array.isArray(rawMaps) ? rawMaps : Object.keys(rawMaps)).map(mp => String(mp).replace(':', '：'));
+      return {
+        name, mobId, lv: Number(isArr ? info[0] : (info.level ?? 0)), hp,
+        exp: isArr ? info[3] : (info.exp ?? '-'), acc: isArr ? info[7] : (info['命中需求'] ?? '-'),
+        weak, drops, maps, common: drops.length > 0 && maps.length > 0
+      };
+    }).filter(Boolean).sort((a, b) => a.lv - b.lv);
+
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas }));
+    buildFilters(areas);
+    st.textContent = '已同步最新資料';
+    renderList(true);
+  } catch (err) {
+    document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
+  }
+}
+
+function forceSync() { localStorage.removeItem(CACHE_KEY); initData(true); }
+
+function buildFilters(areas) {
+  const wBox = document.getElementById('weakFilters'); wBox.innerHTML = '';
+  WEAKS.forEach(w => {
+    const el = document.createElement('div'); el.className = 'chip'; el.textContent = w;
+    el.onclick = () => { selWeak.has(w) ? selWeak.delete(w) : selWeak.add(w); el.classList.toggle('active'); renderList(true); };
+    wBox.appendChild(el);
+  });
+  const aBox = document.getElementById('areaFilters'); aBox.innerHTML = '';
+  const list = areas.length ? areas : [...new Set(allMobs.filter(m=>m.common).flatMap(m=>m.maps.map(mp=>mp.split('：')[0])))].filter(Boolean);
+  list.forEach(a => {
+    const el = document.createElement('div'); el.className = 'chip'; el.textContent = a;
+    el.onclick = () => { selArea.has(a) ? selArea.delete(a) : selArea.add(a); el.classList.toggle('active'); renderList(true); };
+    aBox.appendChild(el);
+  });
+}
+
+function imgErr(el, type, id, name) {
+  const step = Number(el.dataset.step || 0);
+  const numId = Number(id);
+  if (numId && step === 0) {
+    el.dataset.step = '1';
+    el.src = type === 'mob'
+      ? `https://maplestory.io/api/GMS/83/mob/${numId}/render/stand`
+      : `https://maplestory.io/api/GMS/83/item/${numId}/icon`;
+  } else if (numId && step === 1 && type === 'item') {
+    el.dataset.step = '2';
+    el.src = `https://maplestory.io/api/SEA/198/item/${numId}/icon`;
+  } else if (type === 'mob') {
+    el.parentElement.style.display = 'none';
+  } else if (opt.iconOnly && name) {
+    el.parentElement.innerHTML = `<span class="fallback-txt">${name.replace(/\(.*?\)/g,'')}</span>`;
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function renderList(reset) {
+  const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+  const minLv = Number(document.getElementById('minLv').value) || 0;
+  const maxLv = Number(document.getElementById('maxLv').value) || 999;
+  if (reset) {
+    filtered = allMobs.filter(m => {
+      if (!opt.all && !m.common) return false;
+      if (m.lv < minLv || m.lv > maxLv) return false;
+      if (selWeak.size && ![...selWeak].every(w => m.weak.includes(w))) return false;
+      if (selArea.size && !m.maps.some(mp => [...selArea].some(a => mp.startsWith(a)))) return false;
+      return !kw || m.name.toLowerCase().includes(kw) || m.maps.some(mp => mp.toLowerCase().includes(kw)) || m.drops.some(d => d.name.toLowerCase().includes(kw));
+    });
+    shown = 0;
+    document.getElementById('cardContainer').innerHTML = '';
+  }
+  const box = document.getElementById('cardContainer');
+  filtered.slice(shown, shown + 30).forEach((m, i) => {
+    let drops = m.drops;
+    if (opt.junk) drops = drops.filter(d => !JUNKS.some(j => d.name.includes(j)));
+    if (opt.scroll) drops = drops.filter(d => d.name.includes('卷軸'));
+    if (opt.match && kw) { const mt = drops.filter(d => d.name.toLowerCase().includes(kw)); if (mt.length) drops = mt; }
+
+    const wHtml = m.weak.map(w => {
+      const c = (w.includes('聖')||w.includes('治癒'))?'holy':w.includes('冰')?'ice':w.includes('雷')?'lightning':w.includes('毒')?'poison':'';
+      return `<span class="weak-badge ${c}">${w}</span>`;
+    }).join('');
+
+    const dHtml = drops.length ? drops.map(d => {
+      const isScroll = d.name.includes('卷軸');
+      const isMatch = kw && d.name.toLowerCase().includes(kw);
+      const safeName = d.name.replace(/'/g, "\\'");
+      const imgUrl = d.id ? `https://maplestory.io/api/GMS/83/item/${Number(d.id)}/icon` : '';
+      if (opt.iconOnly) {
+        const pct = (d.name.match(/(\d+%)/) || [])[1] || '';
+        const inner = imgUrl
+          ? `<img src="${imgUrl}" loading="lazy" onerror="imgErr(this,'item','${d.id}','${safeName}')" />`
+          : `<span class="fallback-txt">${d.name.replace(/\(.*?\)/g,'')}</span>`;
+        return `<div class="drop-icon-box ${isScroll?'scroll':''} ${isMatch?'match':''}" title="${d.name}" onclick="showToast('${safeName}')">${inner}${pct?`<span class="pct-tag">${pct}</span>`:''}</div>`;
+      }
+      const img = imgUrl ? `<img src="${imgUrl}" loading="lazy" onerror="imgErr(this,'item','${d.id}','')" />` : '';
+      return `<span class="drop-item ${isScroll?'scroll':''} ${isMatch?'match':''}" onclick="showToast('${safeName}')">${img}<span>${d.name}</span></span>`;
+    }).join('') : '<span style="font-size:12px;color:#94a3b8">（無符合條件的掉落物）</span>';
+
+    const mImg = m.mobId ? `<div class="mob-img-box"><img src="${BASE}image/${m.mobId}.png" loading="lazy" onerror="imgErr(this,'mob','${m.mobId}','')" /></div>` : '';
+    const mid = 'm_' + (shown + i);
+    const card = document.createElement('div');
+    card.className = 'mob-card';
+    card.innerHTML = `
+      <div class="mob-top">${mImg}
+        <div class="mob-info-col">
+          <div class="mob-header"><span class="mob-name">${m.name}</span><span class="mob-lv">Lv.${m.lv}</span></div>
+          <div class="mob-stats">HP：${m.hp} ｜ 經驗：${m.exp} ｜ 命中需求：${m.acc}</div>
+        </div>
+      </div>
+      ${wHtml ? `<div class="weak-tags">${wHtml}</div>` : ''}
+      <div class="drops-wrap">${dHtml}</div>
+      ${m.maps.length ? `<div class="map-toggle" onclick="document.getElementById('${mid}').classList.toggle('open')">📍 出沒地圖（共 ${m.maps.length} 張）▾</div><ul id="${mid}" class="map-list">${m.maps.map(mp=>`<li>${mp}</li>`).join('')}</ul>` : ''}
+    `;
+    box.appendChild(card);
+  });
+  shown += Math.min(30, filtered.length - shown);
+  document.getElementById('resultCount').textContent = `共找到 ${filtered.length} 隻怪物`;
+  document.getElementById('loadMoreBtn').style.display = shown < filtered.length ? 'block' : 'none';
+}
+
+document.getElementById('searchInput').addEventListener('input', () => renderList(true));
+initData();
+</script>
+</body>
+</html>
