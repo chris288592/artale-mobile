@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Artale 掉落速查 v14</title>
+<title>Artale 掉落速查 v15</title>
 <style>
   :root { --bg:#f4f6f9; --card:#fff; --pri:#2563eb; --pri-l:#eff6ff; --txt:#1e293b; --sub:#64748b; --bd:#e2e8f0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -68,7 +68,7 @@
 <body>
 <header>
   <div class="top-row">
-    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v14</span></span>
+    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v15</span></span>
     <button class="sync-btn" onclick="forceSync()">↻ 同步資料</button>
   </div>
   <div class="search-box">
@@ -107,11 +107,10 @@
 <script>
 window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
 const BASE = 'https://a2983456456.github.io/artale-drop/';
-const CACHE_KEY = 'artale_mobile_v14';
+const CACHE_KEY = 'artale_mobile_v15';
 const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
 const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
 
-// 全 23 區子地圖與別稱對照表
 const AREA_SUB_KWS = {
   '楓之島': ['楓之島', '楓之港', '楓葉村', '嫩寶狩獵場', '嫩寶花園', '番茄園', '草叢狩獵場', '冒險者修練場'],
   '維多利亞': ['維多利亞', '弓箭手村', '魔法森林', '勇士之村', '墮落城市', '奇幻村', '林中之城', '鯨魚號', '螞蟻洞', '石巨人', '猴子沼澤', '地鐵', '肥肥海岸', '肥肥村莊', '菇菇公園', '青蛇濕地', '遺跡發掘', '火焰之地', '被詛咒的寺院', '北方工地', '大木林', '岩石路', '岩山', '海岸草叢', '歷恩森林'],
@@ -138,6 +137,19 @@ const AREA_SUB_KWS = {
 };
 
 const BOSS_NAMES = /蘑菇王|殭屍蘑菇王|藍蘑菇王|樹妖王|巨居蟹|浮士德|巨型蜈蚣|紅寶王|巴洛古|艾利傑|肯德熊|九尾妖狐|書生幽靈|雪毛怪人|厄運死神|大海盜|黑輪王|拉圖斯|殘暴炎魔|海怒斯|噴火龍|格瑞芬多|寒霜冰龍|暗黑龍王|皮卡啾|瘋狂喵Z客|大腳怪|無頭騎士|天狗|黑道長老|黑道保鑣|黑道大姊頭|黑道老大|六手邪神|娃娃獅王|泰勒熊|克雷塞爾|武林妖僧/;
+
+// 多服圖庫自動補抓順序（含站立與飛行怪通用 /icon）
+const MOB_APIS = [
+  id => `https://maplestory.io/api/TMS/209/mob/${id}/icon`,
+  id => `https://maplestory.io/api/SEA/198/mob/${id}/icon`,
+  id => `https://maplestory.io/api/GMS/83/mob/${id}/icon`,
+  id => `https://maplestory.io/api/GMS/210/mob/${id}/icon`
+];
+const ITEM_APIS = [
+  id => `https://maplestory.io/api/TMS/209/item/${id}/icon`,
+  id => `https://maplestory.io/api/SEA/198/item/${id}/icon`,
+  id => `https://maplestory.io/api/GMS/210/item/${id}/icon`
+];
 
 let allMobs = [], filtered = [], shown = 0, toastTimer = null;
 let opt = { iconOnly: true, junk: true, scroll: false, match: false };
@@ -225,10 +237,7 @@ function collectStrings(node, out) {
 }
 
 function buildAreaRules(areaRaw, exceptionRaw) {
-  const areaNames = [];
-  const areaKeywords = {};
-  const mobDirectAreas = {};
-
+  const areaNames = [], areaKeywords = {}, mobDirectAreas = {};
   const addKw = (area, kw) => {
     const clean = normMapStr(kw);
     if (!clean) return;
@@ -257,7 +266,6 @@ function buildAreaRules(areaRaw, exceptionRaw) {
     }
   }
 
-  // 合併全 23 區子地圖對照
   for (const [a, list] of Object.entries(AREA_SUB_KWS)) {
     if (areaKeywords[a]) list.forEach(k => addKw(a, k));
   }
@@ -283,7 +291,7 @@ async function initData(bypass = false) {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY));
       if (c && c.mobs && c.mobs.length) {
-        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v14 快取就緒'; renderList(true); return;
+        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v15 快取就緒'; renderList(true); return;
       }
     } catch (e) {}
   }
@@ -338,12 +346,10 @@ async function initData(bypass = false) {
 
       maps.forEach(mp => {
         const prefix = mp.includes('：') ? mp.split('：')[0].trim() : '';
-        // 若前綴直接對應到按鈕名稱（且非複合區台灣/隱藏地圖），直接歸類避免跨區誤判
         if (prefix && areaSet.has(prefix) && prefix !== '台灣' && prefix !== '隱藏地圖') {
           matchedAreaSet.add(prefix);
           return;
         }
-        // 其餘（如瑪迦提亞城、百草堂、鬧鬼宅邸、台灣、隱藏地圖等）用子地圖表完整比對
         for (const [areaName, kwSet] of Object.entries(areaKeywords)) {
           if (areaName === '西門町' && /101|大道|都會廣場|名牌|香水|時尚/.test(mp)) continue;
           if ([...kwSet].some(kw => mp === kw || mp.startsWith(kw + '：') || mp.includes(kw))) {
@@ -357,7 +363,7 @@ async function initData(bypass = false) {
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
     buildFilters(areaNames);
-    st.textContent = 'v14 同步完成'; renderList(true);
+    st.textContent = 'v15 同步完成'; renderList(true);
   } catch (err) {
     document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
   }
@@ -383,11 +389,10 @@ function buildFilters(areas) {
 
 function imgErr(el, type, id, name) {
   const step = Number(el.dataset.step || 0), numId = Number(id);
-  if (numId && step === 0) {
-    el.dataset.step = '1';
-    el.src = type === 'mob' ? `https://maplestory.io/api/GMS/83/mob/${numId}/render/stand` : `https://maplestory.io/api/GMS/83/item/${numId}/icon`;
-  } else if (numId && step === 1 && type === 'item') {
-    el.dataset.step = '2'; el.src = `https://maplestory.io/api/SEA/198/item/${numId}/icon`;
+  const list = type === 'mob' ? MOB_APIS : ITEM_APIS;
+  if (numId && step < list.length) {
+    el.dataset.step = String(step + 1);
+    el.src = list[step](numId);
   } else if (type === 'mob') {
     el.parentElement.style.display = 'none';
   } else if (opt.iconOnly && name) {
