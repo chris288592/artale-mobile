@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Artale 掉落速查 v12</title>
+<title>Artale 掉落速查 v14</title>
 <style>
   :root { --bg:#f4f6f9; --card:#fff; --pri:#2563eb; --pri-l:#eff6ff; --txt:#1e293b; --sub:#64748b; --bd:#e2e8f0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -68,7 +68,7 @@
 <body>
 <header>
   <div class="top-row">
-    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v12</span></span>
+    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v14</span></span>
     <button class="sync-btn" onclick="forceSync()">↻ 同步資料</button>
   </div>
   <div class="search-box">
@@ -81,7 +81,6 @@
     <div id="btnJunk" class="chip active" onclick="toggleOpt('junk')">✨ 隱藏藥水/礦/箭</div>
     <div id="btnScroll" class="chip" onclick="toggleOpt('scroll')">📜 只看卷軸</div>
     <div id="btnMatch" class="chip" onclick="toggleOpt('match')">🎯 只顯示符合</div>
-    <div id="btnAll" class="chip" onclick="toggleOpt('all')">🔍 含未開放怪</div>
   </div>
 </header>
 
@@ -108,12 +107,40 @@
 <script>
 window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
 const BASE = 'https://a2983456456.github.io/artale-drop/';
-const CACHE_KEY = 'artale_mobile_v12';
+const CACHE_KEY = 'artale_mobile_v14';
 const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
 const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
 
+// 全 23 區子地圖與別稱對照表
+const AREA_SUB_KWS = {
+  '楓之島': ['楓之島', '楓之港', '楓葉村', '嫩寶狩獵場', '嫩寶花園', '番茄園', '草叢狩獵場', '冒險者修練場'],
+  '維多利亞': ['維多利亞', '弓箭手村', '魔法森林', '勇士之村', '墮落城市', '奇幻村', '林中之城', '鯨魚號', '螞蟻洞', '石巨人', '猴子沼澤', '地鐵', '肥肥海岸', '肥肥村莊', '菇菇公園', '青蛇濕地', '遺跡發掘', '火焰之地', '被詛咒的寺院', '北方工地', '大木林', '岩石路', '岩山', '海岸草叢', '歷恩森林'],
+  '黃金海岸': ['黃金海岸', '黃金海灘', '熱帶海灘', '椰子樹'],
+  '天空之城': ['天空之城', '天空之塔', '雲彩公園', '天空階梯', '女神之塔', '星光之塔', '紅光庭園', '藍光庭園', '黃光庭園', '黑光庭園', '散步路'],
+  '冰原雪域': ['冰原雪域', '艾納斯', '亡者之林', '試煉洞窟', '廢棄礦坑', '冰雪峽谷', '尖銳的絕壁', '寒冰平原', '狼的領土', '危險的絕壁', '冰面', '殘暴炎魔', '祭壇'],
+  '水世界': ['水世界', '水之都', '海藻塔', '深海', '受難船', '珊瑚', '東邊大海', '西邊大海', '海怒斯', '危險的洞窟'],
+  '玩具城': ['玩具城', '露德斯湖', '玩具工廠', '愛奧斯塔', '赫爾奧斯塔', '時間通道', '時間裂縫', '時間漩渦', '扭曲的時間', '遺忘的時間', '遺失的時間', '鐘塔', '雲露台', '雲朵陽台'],
+  '地球防衛總部': ['地球防衛總部', '羅威草原', '庫爾蘭草原', '機庫', '外星人', '葛雷'],
+  '童話村': ['童話村', '下村', '老虎山坡', '狐狸山坡', '深山凶宅', '月亮山丘', '月嶺', '鬼怪'],
+  '桃花仙境': ['桃花仙境', '武陵', '仙桃果園', '桃園', '妖怪之林', '迷霧森林', '野熊領土', '天鹿'],
+  '靈藥幻境': ['靈藥幻境', '百草堂', '紅鼻子海盜團', '金勾海賊', '藥草田', '老舊的濕地'],
+  '納希沙漠': ['納希沙漠', '納希', '瑪迦提亞', '阿爾卡諾', '蒙特鳩', '研究所', '薩赫勒', '日落之路', '炙熱沙漠', '仙人掌', '綠洲', '紅砂', '流沙'],
+  '神木村': ['神木村', '米納爾森林', '龍之林', '龍族峽谷', '死龍巢穴', '生命之穴', '燃燒的森林', '森林岔道', '天空巢穴', '危險巢穴', '被遺留的龍之巢穴', '翼龍', '蛋龍', '半人馬', '暗黑龍王'],
+  '時間神殿': ['時間神殿', '回憶之路', '後悔之路', '忘卻之路', '時間門', '三扇門', '凍結的過去', '燃燒的過去', '皮卡啾'],
+  '艾靈森林': ['艾靈森林', '艾靈', '阿爾泰', '苔蘚森林', '劇毒森林'],
+  '新加坡': ['新加坡', '馬來西亞', '烏魯', '神秘小徑', '幽靈船', '中心商務區', '駁船碼頭', '甘榜村', '夢幻主題樂園', '克雷塞爾'],
+  '新葉城': ['新葉城', '克拉齊亞', '鬧鬼宅邸', '幻影森林', '大笨鐘', '馬萊尼西亞', '紅杉', 'NLC', '楓葉機器', '巨人森林', '失落之谷', '扭曲小徑', '格里芬森林', '宅邸'],
+  '耶雷弗': ['耶雷弗', '聖地', '修練之林', '起點之森'],
+  '日本': ['日本', '昭和', '楓葉古城', '櫻花', '蘑菇神社', '古代神社', '火狸', '黑道', '武器庫', '大佛', '烏鴉', '天守閣', '溫泉'],
+  '西門町': ['西門町', '台灣', '夜市', '不夜城', '大排檔', '野狗區', '捷運', '徒步區'],
+  '台北101': ['台北101', '101', '大道', '都會廣場', '名牌', '香水', '時尚'],
+  '泰國': ['泰國', '水上市場', '青蛙池塘', '迷霧沼澤']
+};
+
+const BOSS_NAMES = /蘑菇王|殭屍蘑菇王|藍蘑菇王|樹妖王|巨居蟹|浮士德|巨型蜈蚣|紅寶王|巴洛古|艾利傑|肯德熊|九尾妖狐|書生幽靈|雪毛怪人|厄運死神|大海盜|黑輪王|拉圖斯|殘暴炎魔|海怒斯|噴火龍|格瑞芬多|寒霜冰龍|暗黑龍王|皮卡啾|瘋狂喵Z客|大腳怪|無頭騎士|天狗|黑道長老|黑道保鑣|黑道大姊頭|黑道老大|六手邪神|娃娃獅王|泰勒熊|克雷塞爾|武林妖僧/;
+
 let allMobs = [], filtered = [], shown = 0, toastTimer = null;
-let opt = { iconOnly: true, junk: true, scroll: false, match: false, all: false };
+let opt = { iconOnly: true, junk: true, scroll: false, match: false };
 let selWeak = new Set(), selArea = new Set();
 
 function normKey(s) { return String(s || '').trim().replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')'); }
@@ -133,7 +160,7 @@ function toggleOpt(k) {
     return;
   }
   opt[k] = !opt[k];
-  const mapBtn = { iconOnly:'btnIconOnly', junk:'btnJunk', scroll:'btnScroll', match:'btnMatch', all:'btnAll' };
+  const mapBtn = { iconOnly:'btnIconOnly', junk:'btnJunk', scroll:'btnScroll', match:'btnMatch' };
   document.getElementById(mapBtn[k]).classList.toggle('active', opt[k]);
   renderList(true);
 }
@@ -200,11 +227,15 @@ function collectStrings(node, out) {
 function buildAreaRules(areaRaw, exceptionRaw) {
   const areaNames = [];
   const areaKeywords = {};
+  const mobDirectAreas = {};
+
   const addKw = (area, kw) => {
     const clean = normMapStr(kw);
     if (!clean) return;
     if (!areaKeywords[area]) areaKeywords[area] = new Set([area]);
     areaKeywords[area].add(clean);
+    if (!mobDirectAreas[normKey(clean)]) mobDirectAreas[normKey(clean)] = new Set();
+    mobDirectAreas[normKey(clean)].add(area);
     if (clean.includes('：')) {
       const sub = clean.split('：')[1].trim();
       if (sub.length >= 2) areaKeywords[area].add(sub);
@@ -226,9 +257,10 @@ function buildAreaRules(areaRaw, exceptionRaw) {
     }
   }
 
-  // 內建台灣／西門町／台北101常見子地圖關鍵字，確保與原站一致
-  if (areaKeywords['西門町']) ['台灣', '西門町', '夜市', '大排檔', '野狗區', '捷運'].forEach(k => addKw('西門町', k));
-  if (areaKeywords['台北101']) ['101', '大道', '都會廣場', '名牌'].forEach(k => addKw('台北101', k));
+  // 合併全 23 區子地圖對照
+  for (const [a, list] of Object.entries(AREA_SUB_KWS)) {
+    if (areaKeywords[a]) list.forEach(k => addKw(a, k));
+  }
 
   if (exceptionRaw && typeof exceptionRaw === 'object') {
     const areaSet = new Set(areaNames);
@@ -242,7 +274,7 @@ function buildAreaRules(areaRaw, exceptionRaw) {
       }
     }
   }
-  return { areaNames, areaKeywords };
+  return { areaNames, areaKeywords, mobDirectAreas };
 }
 
 async function initData(bypass = false) {
@@ -251,11 +283,11 @@ async function initData(bypass = false) {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY));
       if (c && c.mobs && c.mobs.length) {
-        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v12 快取就緒'; renderList(true); return;
+        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v14 快取就緒'; renderList(true); return;
       }
     } catch (e) {}
   }
-  document.getElementById('resultCount').textContent = '下載 v12 最新資料庫中...';
+  document.getElementById('resultCount').textContent = '同步全 23 區 Artale 資料中...';
   try {
     const [mobRaw, dropRaw, mapRaw, areaRaw, aliasRaw, itemRaw, exceptionRaw, bossRaw] = await Promise.all([
       fetchJson('mob.json'), fetchJson('drop_data.json'), fetchJson('map.json'),
@@ -264,68 +296,68 @@ async function initData(bypass = false) {
       fetchJson('boss_time.json').catch(() => ({}))
     ]);
 
-    const { areaNames, areaKeywords } = buildAreaRules(areaRaw, exceptionRaw);
+    const { areaNames, areaKeywords, mobDirectAreas } = buildAreaRules(areaRaw, exceptionRaw);
+    const areaSet = new Set(areaNames);
+    const bossAreaName = areaNames.find(a => a.includes('BOSS') || a.includes('野王'));
+    const mobDict = buildNormDict(mobRaw);
     const bossDict = buildNormDict(bossRaw);
     const idMap = {}; parseItemIds(itemRaw, idMap);
     const mobIdMap = buildNormDict((itemRaw && itemRaw.mob) ? itemRaw.mob : {});
-    const dropDict = buildNormDict(dropRaw);
     const mapDict = buildNormDict(mapRaw);
     const aliasDict = buildNormDict(aliasRaw);
 
-    allMobs = Object.entries(mobRaw || {}).map(([rawName, info]) => {
+    allMobs = Object.entries(dropRaw || {}).map(([rawName, rawDrops]) => {
       const name = rawName.trim(), nk = normKey(name);
-      if (!name || !info || /test|測試|dummy|gm/i.test(name)) return null;
-      const isArr = Array.isArray(info);
-      const hp = isArr ? info[1] : (info.HP ?? info.hp ?? '-');
-      if (!isNaN(Number(String(hp).replace(/,/g,''))) && Number(String(hp).replace(/,/g,'')) <= 0) return null;
+      if (!name || /test|測試|dummy|gm/i.test(name)) return null;
 
-      const mobId = isArr ? String(info[8]||'').replace(/\D/g,'') : String(info.id || mobIdMap[name] || mobIdMap[nk] || '').replace(/\D/g,'');
-      const tail = isArr ? JSON.stringify(info.slice(9)) : JSON.stringify(info);
+      const info = mobDict[name] || mobDict[nk] || null;
+      const isArr = Array.isArray(info);
+      const lv = info ? Number(isArr ? info[0] : (info.level ?? info['等級'] ?? 0)) : 0;
+      const hp = info ? (isArr ? info[1] : (info.HP ?? info.hp ?? '-')) : '-';
+      const exp = info ? (isArr ? info[3] : (info.exp ?? '-')) : '-';
+      const acc = info ? (isArr ? info[7] : (info['命中需求'] ?? '-')) : '-';
+      const mobId = (info && isArr ? String(info[8]||'').replace(/\D/g,'') : '') || String((info && info.id) || mobIdMap[name] || mobIdMap[nk] || '').replace(/\D/g,'');
+      const tail = info ? (isArr ? JSON.stringify(info.slice(9)) : JSON.stringify(info)) : '';
       const weak = WEAKS.filter(w => tail.includes(w));
 
-      const rawDrops = dropDict[name] || dropDict[nk] || (!isArr && info.drops) || [];
-      const drops = (Array.isArray(rawDrops) ? rawDrops : Object.keys(rawDrops)).map(d => {
+      const drops = (Array.isArray(rawDrops) ? rawDrops : Object.keys(rawDrops || {})).map(d => {
         const b = (typeof d === 'string' ? d : (d.name || '')).trim();
         if (!b) return null;
         const al = String(aliasDict[b] || aliasDict[normKey(b)] || '').trim();
         return { name: al && al !== b ? `${b}(${al})` : b, id: idMap[b] || idMap[normKey(b)] || idMap[al] || idMap[normKey(al)] || guessScrollId(b) };
       }).filter(Boolean);
 
-      const rawMaps = mapDict[name] || mapDict[nk] || (!isArr && info.maps) || [];
+      const rawMaps = mapDict[name] || mapDict[nk] || (!isArr && info && info.maps) || [];
       const maps = (Array.isArray(rawMaps) ? rawMaps : Object.keys(rawMaps)).map(normMapStr);
 
       const matchedAreaSet = new Set();
-      const isBoss = Boolean(bossDict[name] || bossDict[nk]);
-      if (isBoss) {
-        const bossArea = areaNames.find(a => a.includes('BOSS') || a.includes('野王'));
-        if (bossArea) matchedAreaSet.add(bossArea);
+      if (mobDirectAreas[nk]) mobDirectAreas[nk].forEach(a => matchedAreaSet.add(a));
+      if (bossAreaName && (bossDict[name] || bossDict[nk] || BOSS_NAMES.test(name))) {
+        matchedAreaSet.add(bossAreaName);
       }
 
-      for (const [areaName, kwSet] of Object.entries(areaKeywords)) {
-        const kws = [...kwSet];
-        if (maps.some(mp => {
-          // 區分台灣地圖裡的「台北101」與「西門町」
-          if (areaName === '西門町' && (mp.includes('101') || mp.includes('大道') || mp.includes('都會廣場'))) return false;
-          return kws.some(kw => mp === kw || mp.startsWith(kw + '：') || mp.includes(kw));
-        })) {
-          matchedAreaSet.add(areaName);
+      maps.forEach(mp => {
+        const prefix = mp.includes('：') ? mp.split('：')[0].trim() : '';
+        // 若前綴直接對應到按鈕名稱（且非複合區台灣/隱藏地圖），直接歸類避免跨區誤判
+        if (prefix && areaSet.has(prefix) && prefix !== '台灣' && prefix !== '隱藏地圖') {
+          matchedAreaSet.add(prefix);
+          return;
         }
-      }
+        // 其餘（如瑪迦提亞城、百草堂、鬧鬼宅邸、台灣、隱藏地圖等）用子地圖表完整比對
+        for (const [areaName, kwSet] of Object.entries(areaKeywords)) {
+          if (areaName === '西門町' && /101|大道|都會廣場|名牌|香水|時尚/.test(mp)) continue;
+          if ([...kwSet].some(kw => mp === kw || mp.startsWith(kw + '：') || mp.includes(kw))) {
+            matchedAreaSet.add(areaName);
+          }
+        }
+      });
 
-      const matchedAreas = [...matchedAreaSet];
-      const hasDropOrBoss = drops.length > 0 || isBoss;
-      const isArtale = areaNames.length > 0 ? (hasDropOrBoss && matchedAreas.length > 0) : (drops.length > 0 && maps.length > 0);
-
-      return {
-        name, mobId, lv: Number(isArr ? info[0] : (info.level ?? 0)), hp,
-        exp: isArr ? info[3] : (info.exp ?? '-'), acc: isArr ? info[7] : (info['命中需求'] ?? '-'),
-        weak, drops, maps, areas: matchedAreas, isArtale
-      };
+      return { name, mobId, lv, hp, exp, acc, weak, drops, maps, areas: [...matchedAreaSet] };
     }).filter(Boolean).sort((a, b) => a.lv - b.lv);
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
     buildFilters(areaNames);
-    st.textContent = 'v12 同步完成'; renderList(true);
+    st.textContent = 'v14 同步完成'; renderList(true);
   } catch (err) {
     document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
   }
@@ -341,7 +373,7 @@ function buildFilters(areas) {
     wBox.appendChild(el);
   });
   const aBox = document.getElementById('areaFilters'); aBox.innerHTML = '';
-  const list = areas.length ? areas : [...new Set(allMobs.filter(m=>m.isArtale).flatMap(m=>m.areas))].filter(Boolean);
+  const list = areas.length ? areas : [...new Set(allMobs.flatMap(m=>m.areas))].filter(Boolean);
   list.forEach(a => {
     const el = document.createElement('div'); el.className = 'chip'; el.textContent = a;
     el.onclick = () => { selArea.has(a) ? selArea.delete(a) : selArea.add(a); el.classList.toggle('active'); renderList(true); };
@@ -371,7 +403,6 @@ function renderList(reset) {
   const maxLv = Number(document.getElementById('maxLv').value) || 999;
   if (reset) {
     filtered = allMobs.filter(m => {
-      if (!opt.all && !m.isArtale) return false;
       if (m.lv < minLv || m.lv > maxLv) return false;
       if (selWeak.size && ![...selWeak].every(w => m.weak.includes(w))) return false;
       if (selArea.size && ![...selArea].some(a => m.areas.includes(a))) return false;
