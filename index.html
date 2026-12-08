@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Artale 掉落速查 v17</title>
+<title>Artale 掉落速查 v18</title>
 <style>
   :root { --bg:#f4f6f9; --card:#fff; --pri:#2563eb; --pri-l:#eff6ff; --txt:#1e293b; --sub:#64748b; --bd:#e2e8f0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -73,7 +73,7 @@
 <body>
 <header>
   <div class="top-row">
-    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v17</span></span>
+    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v18</span></span>
     <button class="sync-btn" onclick="forceSync()">↻ 同步資料</button>
   </div>
   <div class="search-box">
@@ -123,7 +123,7 @@
 <script>
 window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
 const BASE = 'https://a2983456456.github.io/artale-drop/';
-const CACHE_KEY = 'artale_mobile_v17';
+const CACHE_KEY = 'artale_mobile_v18';
 const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
 const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
 
@@ -133,7 +133,7 @@ const WEAK_RULES = [
   { label: '雷加成', full: /雷加成|弱雷|雷弱|雷屬性弱點/, short: /^雷$|^電$|^lightning$/i, code: /L3/i },
   { label: '毒加成', full: /毒加成|弱毒|毒弱|毒屬性弱點/, short: /^毒$|^poison$/i, code: /P3/i },
   { label: '聖加成', full: /聖加成|弱聖|聖弱|聖屬性弱點/, short: /^聖$|^holy$/i, code: /H3/i },
-  { label: '可治癒', full: /可治癒|治癒|不死/, short: /^治癒$|^不死$|^heal$|^undead$/i, code: null }
+  { label: '可治癒', full: /可治癒|治癒|補血|不死|亡靈|heal|undead/i, short: /^治$|^補$|^u$|^u1$/i, code: /U1|\bU\b/i }
 ];
 
 const AREA_SUB_KWS = {
@@ -303,6 +303,45 @@ function guessScrollId(name) {
   return '2040001';
 }
 
+function isFlagTrue(v) {
+  if (v === true || v === 1) return true;
+  if (typeof v === 'string') return /^(1|true|y|yes|o|是|可|有|可治癒|不死)$/i.test(v.trim());
+  return false;
+}
+
+function isFlagFalse(v) {
+  if (v === false || v === 0 || v == null) return true;
+  if (typeof v === 'string') return /^(0|false|n|no|x|否|無|不可|)$/i.test(v.trim());
+  return false;
+}
+
+// 自動偵測 mob.json 中代表「可治癒（不死系）」的獨立開關欄位
+function detectHealField(mobDict) {
+  const posSamples = ['幽靈漁夫', '幽靈船夫', '幽靈清潔工', '小幽靈', '大幽靈']
+    .map(n => mobDict[n] || mobDict[normKey(n)]).filter(Boolean);
+  const negSamples = ['嫩寶', '藍寶', '紅寶', '菇菇仔', '綠水靈']
+    .map(n => mobDict[n] || mobDict[normKey(n)]).filter(Boolean);
+  if (posSamples.length < 2 || negSamples.length < 2) return null;
+
+  if (Array.isArray(posSamples[0])) {
+    const maxLen = Math.max(...posSamples.map(a => a.length));
+    for (let idx = 8; idx < maxLen; idx++) {
+      if (posSamples.every(a => isFlagTrue(a[idx])) && negSamples.every(a => isFlagFalse(a[idx]))) {
+        return { isArr: true, key: idx };
+      }
+    }
+  } else if (typeof posSamples[0] === 'object') {
+    const keys = Object.keys(posSamples[0]);
+    for (const k of keys) {
+      if (/lv|level|hp|mp|exp|acc|id|等級|經驗|命中|迴避|防禦/i.test(k)) continue;
+      if (posSamples.every(o => isFlagTrue(o[k])) && negSamples.every(o => isFlagFalse(o[k]))) {
+        return { isArr: false, key: k };
+      }
+    }
+  }
+  return null;
+}
+
 function parseWeaksFromVal(val, outSet) {
   if (val == null) return;
   if (typeof val === 'string') {
@@ -326,7 +365,7 @@ function parseWeaksFromVal(val, outSet) {
       const matchedRule = WEAK_RULES.find(r => r.full.test(kt) || r.short.test(kt));
       if (matchedRule) {
         const vs = String(v ?? '').trim().toLowerCase();
-        if (v && vs !== '0' && vs !== 'false' && vs !== 'no' && !/無|否|抗|免疫|減半/.test(vs)) {
+        if (isFlagTrue(v) || (v && vs !== '0' && vs !== 'false' && vs !== 'no' && !/無|否|抗|免疫|減半|不可/.test(vs))) {
           outSet.add(matchedRule.label);
         }
       } else if (/屬性|弱點|加成|elem|attr|weak|resist|heal|undead/i.test(kt)) {
@@ -336,7 +375,6 @@ function parseWeaksFromVal(val, outSet) {
   }
 }
 
-// 自動偵測原網站是否有獨立的屬性 JSON 檔並解析
 async function fetchExtraWeakMap() {
   const extraWeakMap = {};
   const addMobWeak = (mobName, label) => {
@@ -365,9 +403,15 @@ async function fetchExtraWeakMap() {
       }
     });
 
-    const loaded = await Promise.all([...foundJsons].slice(0, 8).map(fn => fetchJson(fn).catch(() => null)));
-    loaded.forEach(data => {
-      if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+    const loaded = await Promise.all([...foundJsons].slice(0, 8).map(async fn => ({ fn, data: await fetchJson(fn).catch(() => null) })));
+    loaded.forEach(({ fn, data }) => {
+      if (!data || typeof data !== 'object') return;
+      if (Array.isArray(data)) {
+        if (/heal|undead|治癒|不死/i.test(fn)) {
+          data.forEach(mobName => { if (typeof mobName === 'string') addMobWeak(mobName, '可治癒'); });
+        }
+        return;
+      }
       for (const [k, v] of Object.entries(data)) {
         const kt = k.trim();
         const keyRule = WEAK_RULES.find(r => r.full.test(kt) || r.short.test(kt));
@@ -449,7 +493,7 @@ async function initData(bypass = false) {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY));
       if (c && c.mobs && c.mobs.length) {
-        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v17 快取就緒'; renderList(true); return;
+        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v18 快取就緒'; renderList(true); return;
       }
     } catch (e) {}
   }
@@ -466,6 +510,7 @@ async function initData(bypass = false) {
     const areaSet = new Set(areaNames);
     const bossAreaName = areaNames.find(a => a.includes('BOSS') || a.includes('野王'));
     const mobDict = buildNormDict(mobRaw);
+    const healField = detectHealField(mobDict);
     const bossDict = buildNormDict(bossRaw);
     const idMap = {}; parseItemIds(itemRaw, idMap);
     const mobIdMap = buildNormDict((itemRaw && itemRaw.mob) ? itemRaw.mob : {});
@@ -485,7 +530,13 @@ async function initData(bypass = false) {
       const mobId = (info && isArr ? String(info[8]||'').replace(/\D/g,'') : '') || String((info && info.id) || mobIdMap[name] || mobIdMap[nk] || '').replace(/\D/g,'');
 
       const weakSet = new Set();
-      if (info) parseWeaksFromVal(isArr ? info.slice(8) : info, weakSet);
+      if (info) {
+        parseWeaksFromVal(isArr ? info.slice(8) : info, weakSet);
+        if (healField) {
+          const hv = healField.isArr ? (isArr ? info[healField.key] : undefined) : (!isArr ? info[healField.key] : undefined);
+          if (isFlagTrue(hv)) weakSet.add('可治癒');
+        }
+      }
       if (extraWeakMap[nk]) extraWeakMap[nk].forEach(w => weakSet.add(w));
       const weak = WEAKS.filter(w => weakSet.has(w));
 
@@ -524,7 +575,7 @@ async function initData(bypass = false) {
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
     buildFilters(areaNames);
-    st.textContent = 'v17 同步完成'; renderList(true);
+    st.textContent = 'v18 同步完成'; renderList(true);
   } catch (err) {
     document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
   }
