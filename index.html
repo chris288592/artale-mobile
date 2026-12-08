@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Artale 掉落速查（手機版）</title>
+<title>Artale 掉落速查 v12</title>
 <style>
   :root { --bg:#f4f6f9; --card:#fff; --pri:#2563eb; --pri-l:#eff6ff; --txt:#1e293b; --sub:#64748b; --bd:#e2e8f0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -12,6 +12,7 @@
   header { position:sticky; top:0; z-index:100; background:var(--card); padding:10px 12px; border-bottom:1px solid var(--bd); box-shadow:0 2px 6px rgba(0,0,0,.04); }
   .top-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
   .app-title { font-size:16px; font-weight:700; }
+  .ver-tag { font-size:11px; background:#dbeafe; color:#1d4ed8; padding:1px 6px; border-radius:6px; margin-left:4px; }
   .sync-btn { font-size:12px; padding:4px 10px; border-radius:99px; border:1px solid var(--bd); background:#f8fafc; color:var(--sub); cursor:pointer; }
   .search-box { display:flex; gap:8px; }
   #searchInput { flex:1; font-size:16px; padding:9px 12px; border:1.5px solid var(--bd); border-radius:10px; outline:none; background:#f8fafc; }
@@ -67,8 +68,8 @@
 <body>
 <header>
   <div class="top-row">
-    <span class="app-title">🍁 Artale 掉落速查</span>
-    <button class="sync-btn" onclick="forceSync()">↻ 同步最新資料</button>
+    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v12</span></span>
+    <button class="sync-btn" onclick="forceSync()">↻ 同步資料</button>
   </div>
   <div class="search-box">
     <input id="searchInput" type="search" placeholder="搜怪物、卷軸、裝備、地圖..." autocomplete="off" />
@@ -80,7 +81,7 @@
     <div id="btnJunk" class="chip active" onclick="toggleOpt('junk')">✨ 隱藏藥水/礦/箭</div>
     <div id="btnScroll" class="chip" onclick="toggleOpt('scroll')">📜 只看卷軸</div>
     <div id="btnMatch" class="chip" onclick="toggleOpt('match')">🎯 只顯示符合</div>
-    <div id="btnAll" class="chip" onclick="toggleOpt('all')">🔍 含未開放特殊怪</div>
+    <div id="btnAll" class="chip" onclick="toggleOpt('all')">🔍 含未開放怪</div>
   </div>
 </header>
 
@@ -107,7 +108,7 @@
 <script>
 window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
 const BASE = 'https://a2983456456.github.io/artale-drop/';
-const CACHE_KEY = 'artale_mobile_v11';
+const CACHE_KEY = 'artale_mobile_v12';
 const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
 const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
 
@@ -115,13 +116,8 @@ let allMobs = [], filtered = [], shown = 0, toastTimer = null;
 let opt = { iconOnly: true, junk: true, scroll: false, match: false, all: false };
 let selWeak = new Set(), selArea = new Set();
 
-function normKey(s) {
-  return String(s || '').trim().replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')');
-}
-
-function normMapStr(s) {
-  return String(s || '').trim().replace(/:/g, '：');
-}
+function normKey(s) { return String(s || '').trim().replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')'); }
+function normMapStr(s) { return String(s || '').trim().replace(/:/g, '：'); }
 
 function showToast(txt) {
   const t = document.getElementById('toast');
@@ -158,10 +154,7 @@ async function fetchJson(f) {
 function buildNormDict(obj) {
   const dict = {};
   if (!obj || typeof obj !== 'object') return dict;
-  for (const [k, v] of Object.entries(obj)) {
-    dict[k.trim()] = v;
-    dict[normKey(k)] = v;
-  }
+  for (const [k, v] of Object.entries(obj)) { dict[k.trim()] = v; dict[normKey(k)] = v; }
   return dict;
 }
 
@@ -195,20 +188,26 @@ function guessScrollId(name) {
   return '2040001';
 }
 
-// 解析 area.json 與 map_exception.json，建立「區域名稱 -> 子地圖關鍵字集合」
+function collectStrings(node, out) {
+  if (!node) return;
+  if (typeof node === 'string') { out.push(node.trim()); return; }
+  if (Array.isArray(node)) { node.forEach(n => collectStrings(n, out)); return; }
+  if (typeof node === 'object') {
+    for (const [k, v] of Object.entries(node)) { out.push(k.trim()); collectStrings(v, out); }
+  }
+}
+
 function buildAreaRules(areaRaw, exceptionRaw) {
   const areaNames = [];
-  const areaKeywords = {}; // areaName -> Set of map keywords
-  const mobExtraAreas = {}; // mobName -> Set of areaNames
-
+  const areaKeywords = {};
   const addKw = (area, kw) => {
     const clean = normMapStr(kw);
     if (!clean) return;
     if (!areaKeywords[area]) areaKeywords[area] = new Set([area]);
     areaKeywords[area].add(clean);
     if (clean.includes('：')) {
-      const suffix = clean.split('：')[1].trim();
-      if (suffix.length >= 2) areaKeywords[area].add(suffix);
+      const sub = clean.split('：')[1].trim();
+      if (sub.length >= 2) areaKeywords[area].add(sub);
     }
   };
 
@@ -216,52 +215,34 @@ function buildAreaRules(areaRaw, exceptionRaw) {
     areaRaw.forEach(item => {
       const a = typeof item === 'string' ? item.trim() : String(item.name || item.area || '').trim();
       if (!a) return;
-      areaNames.push(a);
-      addKw(a, a);
-      const subs = item && typeof item === 'object' ? (item.maps || item.areas || item.list || []) : [];
-      if (Array.isArray(subs)) subs.forEach(s => addKw(a, s));
+      areaNames.push(a); addKw(a, a);
+      const subs = []; collectStrings(item, subs); subs.forEach(s => addKw(a, s));
     });
   } else if (areaRaw && typeof areaRaw === 'object') {
     for (const [k, v] of Object.entries(areaRaw)) {
-      const a = k.trim();
-      if (!a) continue;
-      areaNames.push(a);
-      addKw(a, a);
-      if (Array.isArray(v)) v.forEach(s => addKw(a, s));
-      else if (v && typeof v === 'object') Object.keys(v).forEach(s => addKw(a, s));
-      else if (typeof v === 'string') addKw(a, v);
+      const a = k.trim(); if (!a) continue;
+      areaNames.push(a); addKw(a, a);
+      const subs = []; collectStrings(v, subs); subs.forEach(s => addKw(a, s));
     }
   }
 
-  // 處理 map_exception.json（可能是 { 怪物名: 區域名 } 或 { 區域名: [怪物/地圖] } 或 { 地圖名: 區域名 }）
+  // 內建台灣／西門町／台北101常見子地圖關鍵字，確保與原站一致
+  if (areaKeywords['西門町']) ['台灣', '西門町', '夜市', '大排檔', '野狗區', '捷運'].forEach(k => addKw('西門町', k));
+  if (areaKeywords['台北101']) ['101', '大道', '都會廣場', '名牌'].forEach(k => addKw('台北101', k));
+
   if (exceptionRaw && typeof exceptionRaw === 'object') {
     const areaSet = new Set(areaNames);
     for (const [k, v] of Object.entries(exceptionRaw)) {
       const key = k.trim();
       if (areaSet.has(key)) {
-        const arr = Array.isArray(v) ? v : (typeof v === 'object' && v ? Object.keys(v) : [v]);
-        arr.forEach(item => {
-          const val = String(item || '').trim();
-          if (!val) return;
-          addKw(key, val);
-          if (!mobExtraAreas[normKey(val)]) mobExtraAreas[normKey(val)] = new Set();
-          mobExtraAreas[normKey(val)].add(key);
-        });
+        const subs = []; collectStrings(v, subs); subs.forEach(s => addKw(key, s));
       } else {
-        const vals = Array.isArray(v) ? v : [v];
-        vals.forEach(target => {
-          const t = String(target || '').trim();
-          if (areaSet.has(t)) {
-            addKw(t, key);
-            if (!mobExtraAreas[normKey(key)]) mobExtraAreas[normKey(key)] = new Set();
-            mobExtraAreas[normKey(key)].add(t);
-          }
-        });
+        const vals = []; collectStrings(v, vals);
+        vals.forEach(t => { if (areaSet.has(t)) addKw(t, key); });
       }
     }
   }
-
-  return { areaNames, areaKeywords, mobExtraAreas };
+  return { areaNames, areaKeywords };
 }
 
 async function initData(bypass = false) {
@@ -270,11 +251,11 @@ async function initData(bypass = false) {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY));
       if (c && c.mobs && c.mobs.length) {
-        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = '已載入快取'; renderList(true); return;
+        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v12 快取就緒'; renderList(true); return;
       }
     } catch (e) {}
   }
-  document.getElementById('resultCount').textContent = '同步 Artale 開放怪物與圖鑑中...';
+  document.getElementById('resultCount').textContent = '下載 v12 最新資料庫中...';
   try {
     const [mobRaw, dropRaw, mapRaw, areaRaw, aliasRaw, itemRaw, exceptionRaw, bossRaw] = await Promise.all([
       fetchJson('mob.json'), fetchJson('drop_data.json'), fetchJson('map.json'),
@@ -283,7 +264,7 @@ async function initData(bypass = false) {
       fetchJson('boss_time.json').catch(() => ({}))
     ]);
 
-    const { areaNames, areaKeywords, mobExtraAreas } = buildAreaRules(areaRaw, exceptionRaw);
+    const { areaNames, areaKeywords } = buildAreaRules(areaRaw, exceptionRaw);
     const bossDict = buildNormDict(bossRaw);
     const idMap = {}; parseItemIds(itemRaw, idMap);
     const mobIdMap = buildNormDict((itemRaw && itemRaw.mob) ? itemRaw.mob : {});
@@ -292,8 +273,7 @@ async function initData(bypass = false) {
     const aliasDict = buildNormDict(aliasRaw);
 
     allMobs = Object.entries(mobRaw || {}).map(([rawName, info]) => {
-      const name = rawName.trim();
-      const nk = normKey(name);
+      const name = rawName.trim(), nk = normKey(name);
       if (!name || !info || /test|測試|dummy|gm/i.test(name)) return null;
       const isArr = Array.isArray(info);
       const hp = isArr ? info[1] : (info.HP ?? info.hp ?? '-');
@@ -314,27 +294,27 @@ async function initData(bypass = false) {
       const rawMaps = mapDict[name] || mapDict[nk] || (!isArr && info.maps) || [];
       const maps = (Array.isArray(rawMaps) ? rawMaps : Object.keys(rawMaps)).map(normMapStr);
 
-      // 比對該怪物屬於哪些已開放的 Artale 區域
       const matchedAreaSet = new Set();
-      if (mobExtraAreas[nk]) mobExtraAreas[nk].forEach(a => matchedAreaSet.add(a));
-      if (bossDict[name] || bossDict[nk]) {
+      const isBoss = Boolean(bossDict[name] || bossDict[nk]);
+      if (isBoss) {
         const bossArea = areaNames.find(a => a.includes('BOSS') || a.includes('野王'));
         if (bossArea) matchedAreaSet.add(bossArea);
       }
 
       for (const [areaName, kwSet] of Object.entries(areaKeywords)) {
         const kws = [...kwSet];
-        if (maps.some(mp => kws.some(kw => mp === kw || mp.startsWith(kw + '：') || mp.includes(kw)))) {
+        if (maps.some(mp => {
+          // 區分台灣地圖裡的「台北101」與「西門町」
+          if (areaName === '西門町' && (mp.includes('101') || mp.includes('大道') || mp.includes('都會廣場'))) return false;
+          return kws.some(kw => mp === kw || mp.startsWith(kw + '：') || mp.includes(kw));
+        })) {
           matchedAreaSet.add(areaName);
         }
       }
 
       const matchedAreas = [...matchedAreaSet];
-      // 原網站顯示條件：必須有掉落物（或在BOSS清單內），且屬於已開放的區域白名單
-      const hasDropOrBoss = drops.length > 0 || Boolean(bossDict[name] || bossDict[nk]);
-      const isArtale = areaNames.length > 0
-        ? (hasDropOrBoss && matchedAreas.length > 0)
-        : (drops.length > 0 && maps.length > 0);
+      const hasDropOrBoss = drops.length > 0 || isBoss;
+      const isArtale = areaNames.length > 0 ? (hasDropOrBoss && matchedAreas.length > 0) : (drops.length > 0 && maps.length > 0);
 
       return {
         name, mobId, lv: Number(isArr ? info[0] : (info.level ?? 0)), hp,
@@ -345,7 +325,7 @@ async function initData(bypass = false) {
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
     buildFilters(areaNames);
-    st.textContent = '已同步 Artale 資料'; renderList(true);
+    st.textContent = 'v12 同步完成'; renderList(true);
   } catch (err) {
     document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
   }
@@ -394,7 +374,7 @@ function renderList(reset) {
       if (!opt.all && !m.isArtale) return false;
       if (m.lv < minLv || m.lv > maxLv) return false;
       if (selWeak.size && ![...selWeak].every(w => m.weak.includes(w))) return false;
-      if (selArea.size && ![...selArea].some(a => m.areas.includes(a) || m.maps.some(mp => mp.includes(a)))) return false;
+      if (selArea.size && ![...selArea].some(a => m.areas.includes(a))) return false;
       return !kw || m.name.toLowerCase().includes(kw) || m.maps.some(mp => mp.toLowerCase().includes(kw)) || m.drops.some(d => d.name.toLowerCase().includes(kw));
     });
     shown = 0; document.getElementById('cardContainer').innerHTML = '';
