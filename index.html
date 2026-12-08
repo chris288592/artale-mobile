@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Artale 掉落速查 v15</title>
+<title>Artale 掉落速查 v16</title>
 <style>
   :root { --bg:#f4f6f9; --card:#fff; --pri:#2563eb; --pri-l:#eff6ff; --txt:#1e293b; --sub:#64748b; --bd:#e2e8f0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -68,7 +68,7 @@
 <body>
 <header>
   <div class="top-row">
-    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v15</span></span>
+    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v16</span></span>
     <button class="sync-btn" onclick="forceSync()">↻ 同步資料</button>
   </div>
   <div class="search-box">
@@ -107,7 +107,7 @@
 <script>
 window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
 const BASE = 'https://a2983456456.github.io/artale-drop/';
-const CACHE_KEY = 'artale_mobile_v15';
+const CACHE_KEY = 'artale_mobile_v16';
 const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
 const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
 
@@ -138,18 +138,46 @@ const AREA_SUB_KWS = {
 
 const BOSS_NAMES = /蘑菇王|殭屍蘑菇王|藍蘑菇王|樹妖王|巨居蟹|浮士德|巨型蜈蚣|紅寶王|巴洛古|艾利傑|肯德熊|九尾妖狐|書生幽靈|雪毛怪人|厄運死神|大海盜|黑輪王|拉圖斯|殘暴炎魔|海怒斯|噴火龍|格瑞芬多|寒霜冰龍|暗黑龍王|皮卡啾|瘋狂喵Z客|大腳怪|無頭騎士|天狗|黑道長老|黑道保鑣|黑道大姊頭|黑道老大|六手邪神|娃娃獅王|泰勒熊|克雷塞爾|武林妖僧/;
 
-// 多服圖庫自動補抓順序（含站立與飛行怪通用 /icon）
-const MOB_APIS = [
-  id => `https://maplestory.io/api/TMS/209/mob/${id}/icon`,
-  id => `https://maplestory.io/api/SEA/198/mob/${id}/icon`,
-  id => `https://maplestory.io/api/GMS/83/mob/${id}/icon`,
-  id => `https://maplestory.io/api/GMS/210/mob/${id}/icon`
-];
 const ITEM_APIS = [
   id => `https://maplestory.io/api/TMS/209/item/${id}/icon`,
   id => `https://maplestory.io/api/SEA/198/item/${id}/icon`,
   id => `https://maplestory.io/api/GMS/210/item/${id}/icon`
 ];
+
+function getMobFallbackUrls(id, name) {
+  const urls = [];
+  const encName = encodeURIComponent(name || '');
+  if (id) {
+    urls.push(`${BASE}image/${id}.webp`, `${BASE}image/${id}.gif`);
+  }
+  if (encName) {
+    urls.push(`${BASE}image/${encName}.png`, `${BASE}image/${encName}.webp`, `${BASE}image/${encName}.gif`);
+  }
+  const numId = Number(id);
+  if (numId) {
+    urls.push(
+      `https://maplestory.io/api/TMS/209/mob/${numId}/icon`,
+      `https://maplestory.io/api/SEA/198/mob/${numId}/icon`,
+      `https://maplestory.io/api/GMS/83/mob/${numId}/icon`,
+      `https://maplestory.io/api/GMS/210/mob/${numId}/icon`
+    );
+  }
+  return urls;
+}
+
+// 潛地／偽裝怪（如史萊奇）自動切換移動或攻擊動作圖
+function getMobActionUrls(id) {
+  const numId = Number(id);
+  if (!numId) return [];
+  return [
+    `https://maplestory.io/api/TMS/209/mob/${numId}/render/move`,
+    `https://maplestory.io/api/SEA/198/mob/${numId}/render/move`,
+    `https://maplestory.io/api/TMS/209/mob/${numId}/render/attack1`,
+    `https://maplestory.io/api/SEA/198/mob/${numId}/render/attack1`,
+    `https://maplestory.io/api/GMS/210/mob/${numId}/render/move`,
+    `https://maplestory.io/api/GMS/210/mob/${numId}/render/attack1`
+  ];
+}
 
 let allMobs = [], filtered = [], shown = 0, toastTimer = null;
 let opt = { iconOnly: true, junk: true, scroll: false, match: false };
@@ -291,7 +319,7 @@ async function initData(bypass = false) {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY));
       if (c && c.mobs && c.mobs.length) {
-        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v15 快取就緒'; renderList(true); return;
+        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v16 快取就緒'; renderList(true); return;
       }
     } catch (e) {}
   }
@@ -363,7 +391,7 @@ async function initData(bypass = false) {
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
     buildFilters(areaNames);
-    st.textContent = 'v15 同步完成'; renderList(true);
+    st.textContent = 'v16 同步完成'; renderList(true);
   } catch (err) {
     document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
   }
@@ -387,14 +415,53 @@ function buildFilters(areas) {
   });
 }
 
+function checkMobImg(el) {
+  if (el.dataset.actionMode === 'done') return;
+  const w = el.naturalWidth, h = el.naturalHeight;
+  // 偵測異常扁平或過小的圖片（如史萊奇只顯示草皮）
+  if (h > 0 && (h < 22 || (w / h >= 2.6 && h < 36))) {
+    const urls = getMobActionUrls(el.dataset.mobid);
+    const aStep = Number(el.dataset.actionStep || 0);
+    if (aStep < urls.length) {
+      if (!el.dataset.origSrc) el.dataset.origSrc = el.src;
+      el.dataset.actionMode = '1';
+      el.dataset.actionStep = String(aStep + 1);
+      el.src = urls[aStep];
+    } else {
+      el.dataset.actionMode = 'done';
+    }
+  }
+}
+
 function imgErr(el, type, id, name) {
+  if (type === 'mob') {
+    if (el.dataset.actionMode === '1') {
+      const urls = getMobActionUrls(id);
+      const aStep = Number(el.dataset.actionStep || 0);
+      if (aStep < urls.length) {
+        el.dataset.actionStep = String(aStep + 1);
+        el.src = urls[aStep];
+      } else {
+        el.dataset.actionMode = 'done';
+        if (el.dataset.origSrc) el.src = el.dataset.origSrc;
+        else el.parentElement.style.display = 'none';
+      }
+      return;
+    }
+    const step = Number(el.dataset.step || 0);
+    const list = getMobFallbackUrls(id, name);
+    if (step < list.length) {
+      el.dataset.step = String(step + 1);
+      el.src = list[step];
+    } else {
+      el.parentElement.style.display = 'none';
+    }
+    return;
+  }
   const step = Number(el.dataset.step || 0), numId = Number(id);
-  const list = type === 'mob' ? MOB_APIS : ITEM_APIS;
-  if (numId && step < list.length) {
+  if (numId && step < ITEM_APIS.length) {
     el.dataset.step = String(step + 1);
-    el.src = list[step](numId);
-  } else if (type === 'mob') {
-    el.parentElement.style.display = 'none';
+    el.src = ITEM_APIS[step](numId);
   } else if (opt.iconOnly && name) {
     el.parentElement.innerHTML = `<span class="fallback-txt">${name.replace(/\(.*?\)/g,'')}</span>`;
   } else {
@@ -439,7 +506,9 @@ function renderList(reset) {
       return `<span class="drop-item ${isScroll?'scroll':''} ${isMatch?'match':''}" onclick="showToast('${safeName}')">${img}<span>${d.name}</span></span>`;
     }).join('') : '<span style="font-size:12px;color:#94a3b8">（無符合條件的掉落物）</span>';
 
-    const mImg = m.mobId ? `<div class="mob-img-box"><img src="${BASE}image/${m.mobId}.png" loading="lazy" onerror="imgErr(this,'mob','${m.mobId}','')" /></div>` : '';
+    const safeMobName = m.name.replace(/'/g, "\\'");
+    const initMobSrc = m.mobId ? `${BASE}image/${m.mobId}.png` : `${BASE}image/${encodeURIComponent(m.name)}.png`;
+    const mImg = `<div class="mob-img-box"><img src="${initMobSrc}" loading="lazy" data-mobid="${m.mobId}" onload="checkMobImg(this)" onerror="imgErr(this,'mob','${m.mobId}','${safeMobName}')" /></div>`;
     const mid = 'm_' + (shown + i);
     const card = document.createElement('div'); card.className = 'mob-card';
     card.innerHTML = `
