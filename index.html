@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Artale 掉落速查 v16</title>
+<title>Artale 掉落速查 v17</title>
 <style>
   :root { --bg:#f4f6f9; --card:#fff; --pri:#2563eb; --pri-l:#eff6ff; --txt:#1e293b; --sub:#64748b; --bd:#e2e8f0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -26,8 +26,13 @@
   #filterDrawer.open { display:block; }
   .filter-group { margin-bottom:10px; }
   .filter-label { font-size:12px; font-weight:700; color:var(--sub); margin-bottom:5px; display:block; }
-  .level-row { display:flex; align-items:center; gap:8px; }
-  .level-row input { width:85px; font-size:16px; padding:5px 8px; border:1px solid var(--bd); border-radius:8px; }
+  .filter-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .area-actions { display:flex; gap:6px; }
+  .mini-btn { font-size:12px; padding:3px 9px; border-radius:6px; border:1px solid var(--bd); background:#f8fafc; color:var(--pri); font-weight:600; cursor:pointer; }
+  .mini-btn:active { background:var(--pri-l); }
+  .level-row { display:flex; align-items:center; gap:6px; }
+  .level-row select { width:80px; font-size:15px; padding:5px 8px; border:1px solid var(--bd); border-radius:8px; background:#fff; color:var(--txt); }
+  .lv-sub { font-size:12px; color:var(--sub); }
   .tag-grid { display:flex; flex-wrap:wrap; gap:6px; }
   main { padding:10px 12px; max-width:640px; margin:0 auto; }
   .status-bar { font-size:12px; color:var(--sub); margin-bottom:8px; display:flex; justify-content:space-between; }
@@ -68,7 +73,7 @@
 <body>
 <header>
   <div class="top-row">
-    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v16</span></span>
+    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v17</span></span>
     <button class="sync-btn" onclick="forceSync()">↻ 同步資料</button>
   </div>
   <div class="search-box">
@@ -88,13 +93,24 @@
   <div class="filter-group">
     <span class="filter-label">等級範圍</span>
     <div class="level-row">
-      <input id="minLv" type="number" inputmode="numeric" placeholder="最低" oninput="renderList(true)" />
+      <span class="lv-sub">最低</span>
+      <select id="minLv" onchange="renderList(true)"></select>
       <span>～</span>
-      <input id="maxLv" type="number" inputmode="numeric" placeholder="最高" oninput="renderList(true)" />
+      <span class="lv-sub">最高</span>
+      <select id="maxLv" onchange="renderList(true)"></select>
     </div>
   </div>
   <div class="filter-group"><span class="filter-label">屬性弱點</span><div id="weakFilters" class="tag-grid"></div></div>
-  <div class="filter-group" style="margin:0"><span class="filter-label">出沒區域</span><div id="areaFilters" class="tag-grid"></div></div>
+  <div class="filter-group" style="margin:0">
+    <div class="filter-head">
+      <span class="filter-label" style="margin:0">出沒區域</span>
+      <div class="area-actions">
+        <button type="button" class="mini-btn" onclick="selectAllAreas(true)">全部全選</button>
+        <button type="button" class="mini-btn" onclick="selectAllAreas(false)">全部取消</button>
+      </div>
+    </div>
+    <div id="areaFilters" class="tag-grid"></div>
+  </div>
 </div>
 
 <main>
@@ -107,9 +123,18 @@
 <script>
 window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
 const BASE = 'https://a2983456456.github.io/artale-drop/';
-const CACHE_KEY = 'artale_mobile_v16';
+const CACHE_KEY = 'artale_mobile_v17';
 const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
 const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
+
+const WEAK_RULES = [
+  { label: '火加成', full: /火加成|弱火|火弱|火屬性弱點/, short: /^火$|^fire$/i, code: /F3/i },
+  { label: '冰加成', full: /冰加成|弱冰|冰弱|冰屬性弱點/, short: /^冰$|^ice$/i, code: /I3/i },
+  { label: '雷加成', full: /雷加成|弱雷|雷弱|雷屬性弱點/, short: /^雷$|^電$|^lightning$/i, code: /L3/i },
+  { label: '毒加成', full: /毒加成|弱毒|毒弱|毒屬性弱點/, short: /^毒$|^poison$/i, code: /P3/i },
+  { label: '聖加成', full: /聖加成|弱聖|聖弱|聖屬性弱點/, short: /^聖$|^holy$/i, code: /H3/i },
+  { label: '可治癒', full: /可治癒|治癒|不死/, short: /^治癒$|^不死$|^heal$|^undead$/i, code: null }
+];
 
 const AREA_SUB_KWS = {
   '楓之島': ['楓之島', '楓之港', '楓葉村', '嫩寶狩獵場', '嫩寶花園', '番茄園', '草叢狩獵場', '冒險者修練場'],
@@ -165,7 +190,6 @@ function getMobFallbackUrls(id, name) {
   return urls;
 }
 
-// 潛地／偽裝怪（如史萊奇）自動切換移動或攻擊動作圖
 function getMobActionUrls(id) {
   const numId = Number(id);
   if (!numId) return [];
@@ -185,6 +209,30 @@ let selWeak = new Set(), selArea = new Set();
 
 function normKey(s) { return String(s || '').trim().replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')'); }
 function normMapStr(s) { return String(s || '').trim().replace(/:/g, '：'); }
+
+function buildLevelSelects() {
+  const minEl = document.getElementById('minLv');
+  const maxEl = document.getElementById('maxLv');
+  let minOpts = '<option value=""></option>';
+  for (let lv = 1; lv <= 191; lv += 10) minOpts += `<option value="${lv}">${lv}</option>`;
+  minEl.innerHTML = minOpts;
+  let maxOpts = '<option value=""></option>';
+  for (let lv = 10; lv <= 200; lv += 10) maxOpts += `<option value="${lv}">${lv}</option>`;
+  maxEl.innerHTML = maxOpts;
+}
+
+function selectAllAreas(selectAll) {
+  selArea.clear();
+  document.querySelectorAll('#areaFilters .chip').forEach(el => {
+    if (selectAll) {
+      selArea.add(el.textContent);
+      el.classList.add('active');
+    } else {
+      el.classList.remove('active');
+    }
+  });
+  renderList(true);
+}
 
 function showToast(txt) {
   const t = document.getElementById('toast');
@@ -255,6 +303,88 @@ function guessScrollId(name) {
   return '2040001';
 }
 
+function parseWeaksFromVal(val, outSet) {
+  if (val == null) return;
+  if (typeof val === 'string') {
+    const s = val.trim();
+    if (!s || /^\d+$/.test(s)) return;
+    const tokens = s.split(/[,/、\s|;；]+/).filter(Boolean);
+    WEAK_RULES.forEach(r => {
+      if (r.full.test(s) || (r.code && r.code.test(s)) || tokens.some(t => r.short.test(t))) {
+        outSet.add(r.label);
+      }
+    });
+    return;
+  }
+  if (Array.isArray(val)) {
+    val.forEach(v => parseWeaksFromVal(v, outSet));
+    return;
+  }
+  if (typeof val === 'object') {
+    for (const [k, v] of Object.entries(val)) {
+      const kt = k.trim();
+      const matchedRule = WEAK_RULES.find(r => r.full.test(kt) || r.short.test(kt));
+      if (matchedRule) {
+        const vs = String(v ?? '').trim().toLowerCase();
+        if (v && vs !== '0' && vs !== 'false' && vs !== 'no' && !/無|否|抗|免疫|減半/.test(vs)) {
+          outSet.add(matchedRule.label);
+        }
+      } else if (/屬性|弱點|加成|elem|attr|weak|resist|heal|undead/i.test(kt)) {
+        parseWeaksFromVal(v, outSet);
+      }
+    }
+  }
+}
+
+// 自動偵測原網站是否有獨立的屬性 JSON 檔並解析
+async function fetchExtraWeakMap() {
+  const extraWeakMap = {};
+  const addMobWeak = (mobName, label) => {
+    const nk = normKey(mobName);
+    if (!nk) return;
+    if (!extraWeakMap[nk]) extraWeakMap[nk] = new Set();
+    extraWeakMap[nk].add(label);
+  };
+
+  try {
+    const html = await fetch(BASE + '?t=' + Date.now()).then(r => r.ok ? r.text() : '').catch(() => '');
+    const jsFiles = [...html.matchAll(/<script[^>]+src=['"]([^'"]+\.js[^'"]*)['"]/gi)]
+      .map(m => m[1].split('?')[0])
+      .filter(src => !/^https?:\/\//i.test(src));
+    const texts = [html];
+    for (const jf of jsFiles.slice(0, 6)) {
+      const t = await fetch(BASE + jf.replace(/^\.?\//, '') + '?t=' + Date.now()).then(r => r.ok ? r.text() : '').catch(() => '');
+      if (t) texts.push(t);
+    }
+    const known = new Set(['mob.json', 'drop_data.json', 'map.json', 'area.json', 'alias.json', 'item.json', 'map_exception.json', 'boss_time.json']);
+    const foundJsons = new Set();
+    texts.forEach(t => {
+      for (const m of t.matchAll(/['"`]([a-zA-Z0-9_\-\/]+\.json)['"`]/g)) {
+        const fn = m[1].replace(/^\.?\//, '');
+        if (!known.has(fn)) foundJsons.add(fn);
+      }
+    });
+
+    const loaded = await Promise.all([...foundJsons].slice(0, 8).map(fn => fetchJson(fn).catch(() => null)));
+    loaded.forEach(data => {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+      for (const [k, v] of Object.entries(data)) {
+        const kt = k.trim();
+        const keyRule = WEAK_RULES.find(r => r.full.test(kt) || r.short.test(kt));
+        if (keyRule) {
+          const list = Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v) : []);
+          list.forEach(mobName => addMobWeak(mobName, keyRule.label));
+        } else {
+          const ws = new Set();
+          parseWeaksFromVal(v, ws);
+          ws.forEach(lbl => addMobWeak(kt, lbl));
+        }
+      }
+    });
+  } catch (e) {}
+  return extraWeakMap;
+}
+
 function collectStrings(node, out) {
   if (!node) return;
   if (typeof node === 'string') { out.push(node.trim()); return; }
@@ -319,17 +449,17 @@ async function initData(bypass = false) {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY));
       if (c && c.mobs && c.mobs.length) {
-        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v16 快取就緒'; renderList(true); return;
+        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v17 快取就緒'; renderList(true); return;
       }
     } catch (e) {}
   }
-  document.getElementById('resultCount').textContent = '同步全 23 區 Artale 資料中...';
+  document.getElementById('resultCount').textContent = '同步全 23 區與屬性資料中...';
   try {
-    const [mobRaw, dropRaw, mapRaw, areaRaw, aliasRaw, itemRaw, exceptionRaw, bossRaw] = await Promise.all([
+    const [mobRaw, dropRaw, mapRaw, areaRaw, aliasRaw, itemRaw, exceptionRaw, bossRaw, extraWeakMap] = await Promise.all([
       fetchJson('mob.json'), fetchJson('drop_data.json'), fetchJson('map.json'),
       fetchJson('area.json').catch(() => []), fetchJson('alias.json').catch(() => ({})),
       fetchJson('item.json').catch(() => ({})), fetchJson('map_exception.json').catch(() => ({})),
-      fetchJson('boss_time.json').catch(() => ({}))
+      fetchJson('boss_time.json').catch(() => ({})), fetchExtraWeakMap()
     ]);
 
     const { areaNames, areaKeywords, mobDirectAreas } = buildAreaRules(areaRaw, exceptionRaw);
@@ -353,8 +483,11 @@ async function initData(bypass = false) {
       const exp = info ? (isArr ? info[3] : (info.exp ?? '-')) : '-';
       const acc = info ? (isArr ? info[7] : (info['命中需求'] ?? '-')) : '-';
       const mobId = (info && isArr ? String(info[8]||'').replace(/\D/g,'') : '') || String((info && info.id) || mobIdMap[name] || mobIdMap[nk] || '').replace(/\D/g,'');
-      const tail = info ? (isArr ? JSON.stringify(info.slice(9)) : JSON.stringify(info)) : '';
-      const weak = WEAKS.filter(w => tail.includes(w));
+
+      const weakSet = new Set();
+      if (info) parseWeaksFromVal(isArr ? info.slice(8) : info, weakSet);
+      if (extraWeakMap[nk]) extraWeakMap[nk].forEach(w => weakSet.add(w));
+      const weak = WEAKS.filter(w => weakSet.has(w));
 
       const drops = (Array.isArray(rawDrops) ? rawDrops : Object.keys(rawDrops || {})).map(d => {
         const b = (typeof d === 'string' ? d : (d.name || '')).trim();
@@ -391,7 +524,7 @@ async function initData(bypass = false) {
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
     buildFilters(areaNames);
-    st.textContent = 'v16 同步完成'; renderList(true);
+    st.textContent = 'v17 同步完成'; renderList(true);
   } catch (err) {
     document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
   }
@@ -418,7 +551,6 @@ function buildFilters(areas) {
 function checkMobImg(el) {
   if (el.dataset.actionMode === 'done') return;
   const w = el.naturalWidth, h = el.naturalHeight;
-  // 偵測異常扁平或過小的圖片（如史萊奇只顯示草皮）
   if (h > 0 && (h < 22 || (w / h >= 2.6 && h < 36))) {
     const urls = getMobActionUrls(el.dataset.mobid);
     const aStep = Number(el.dataset.actionStep || 0);
@@ -530,6 +662,7 @@ function renderList(reset) {
 }
 
 document.getElementById('searchInput').addEventListener('input', () => renderList(true));
+buildLevelSelects();
 initData();
 </script>
 </body>
