@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Artale 掉落速查 v19</title>
+<title>Artale 掉落速查 v20</title>
 <style>
   :root { --bg:#f4f6f9; --card:#fff; --pri:#2563eb; --pri-l:#eff6ff; --txt:#1e293b; --sub:#64748b; --bd:#e2e8f0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -45,12 +45,15 @@
   .mob-name { font-size:16px; font-weight:700; }
   .mob-lv { font-size:12px; font-weight:700; color:var(--pri); background:var(--pri-l); padding:2px 7px; border-radius:6px; }
   .mob-stats { font-size:12px; color:var(--sub); line-height:1.4; }
-  .weak-tags { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px; }
+  .weak-tags { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:5px; }
+  .attr-lbl { font-size:11px; font-weight:700; color:var(--sub); }
   .weak-badge { font-size:11px; padding:2px 6px; border-radius:5px; background:#fee2e2; color:#b91c1c; font-weight:600; }
   .weak-badge.holy { background:#fef9c3; color:#854d0e; }
   .weak-badge.ice { background:#e0f2fe; color:#0369a1; }
   .weak-badge.lightning { background:#f3e8ff; color:#6b21a8; }
   .weak-badge.poison { background:#dcfce7; color:#15803d; }
+  .weak-badge.neutral { background:#e2e8f0; color:#334155; }
+  .weak-badge.resist { border:1px solid rgba(15,23,42,.18); }
   .drops-wrap { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
   .drop-item { display:inline-flex; align-items:center; gap:4px; font-size:13px; padding:4px 8px; border-radius:7px; background:#e0e7ff; color:#3730a3; cursor:pointer; }
   .drop-item img { width:20px; height:20px; object-fit:contain; image-rendering:pixelated; }
@@ -73,7 +76,7 @@
 <body>
 <header>
   <div class="top-row">
-    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v19</span></span>
+    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v20</span></span>
     <button class="sync-btn" onclick="forceSync()">↻ 同步資料</button>
   </div>
   <div class="search-box">
@@ -123,7 +126,7 @@
 <script>
 window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
 const BASE = 'https://a2983456456.github.io/artale-drop/';
-const CACHE_KEY = 'artale_mobile_v19';
+const CACHE_KEY = 'artale_mobile_v20';
 const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
 const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
 
@@ -294,23 +297,31 @@ function guessScrollId(name) {
   return '2040001';
 }
 
-// 100% 比照原站 main.js 解析 mobInfo[9] 屬性字串
-function parseMobWeak(info) {
+// 100% 比照原站 main.js 解析 mobInfo[9] 的屬性加成與屬性抗性
+function parseMobElements(info) {
   const weakSet = new Set();
+  const resistSet = new Set();
   const resText = Array.isArray(info) ? String(info[9] || '').trim() : String((info && (info.resistance || info['屬性'])) || '').trim();
-  if (!resText || resText === 'ALL2') return [];
+  if (!resText) return { weak: [], resist: [] };
+  if (resText === 'ALL2') return { weak: [], resist: ['物攻/魔法屬性減半'] };
+
+  const typeMap = { H: '聖', F: '火', I: '冰', S: '毒', L: '雷', P: '物理', D: '暗' };
   let i = 0;
   while (i < resText.length) {
     const pair = resText.substring(i, i + 2);
-    if (pair === 'HS') weakSet.add('可治癒');
-    else if (pair === 'F3') weakSet.add('火加成');
-    else if (pair === 'I3') weakSet.add('冰加成');
-    else if (pair === 'L3') weakSet.add('雷加成');
-    else if (pair === 'S3') weakSet.add('毒加成');
-    else if (pair === 'H3') weakSet.add('聖加成');
+    if (pair === 'HS') {
+      weakSet.add('可治癒');
+    } else {
+      const t = typeMap[pair[0]], v = pair[1];
+      if (t) {
+        if (v === '3' && pair[0] !== 'P') weakSet.add(t + '加成');
+        else if (v === '2') resistSet.add(t + '減半');
+        else if (v === '1') resistSet.add(t + '免疫');
+      }
+    }
     i += 2;
   }
-  return WEAKS.filter(w => weakSet.has(w));
+  return { weak: WEAKS.filter(w => weakSet.has(w)), resist: [...resistSet] };
 }
 
 function collectStrings(node, out) {
@@ -377,7 +388,7 @@ async function initData(bypass = false) {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY));
       if (c && c.mobs && c.mobs.length) {
-        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v19 快取就緒'; renderList(true); return;
+        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v20 快取就緒'; renderList(true); return;
       }
     } catch (e) {}
   }
@@ -411,7 +422,7 @@ async function initData(bypass = false) {
       const exp = info ? (isArr ? info[3] : (info.exp ?? '-')) : '-';
       const acc = info ? (isArr ? info[7] : (info['命中需求'] ?? '-')) : '-';
       const mobId = (info && isArr ? String(info[8]||'').replace(/\D/g,'') : '') || String((info && info.id) || mobIdMap[name] || mobIdMap[nk] || '').replace(/\D/g,'');
-      const weak = parseMobWeak(info);
+      const { weak, resist } = parseMobElements(info);
 
       const drops = (Array.isArray(rawDrops) ? rawDrops : Object.keys(rawDrops || {})).map(d => {
         const b = (typeof d === 'string' ? d : (d.name || '')).trim();
@@ -443,12 +454,12 @@ async function initData(bypass = false) {
         }
       });
 
-      return { name, mobId, lv, hp, exp, acc, weak, drops, maps, areas: [...matchedAreaSet] };
+      return { name, mobId, lv, hp, exp, acc, weak, resist, drops, maps, areas: [...matchedAreaSet] };
     }).filter(Boolean).sort((a, b) => a.lv - b.lv);
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
     buildFilters(areaNames);
-    st.textContent = 'v19 同步完成'; renderList(true);
+    st.textContent = 'v20 同步完成'; renderList(true);
   } catch (err) {
     document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
   }
@@ -525,6 +536,15 @@ function imgErr(el, type, id, name) {
   }
 }
 
+function badgeClass(txt) {
+  if (txt.includes('聖') || txt.includes('治癒')) return 'holy';
+  if (txt.includes('冰')) return 'ice';
+  if (txt.includes('雷')) return 'lightning';
+  if (txt.includes('毒')) return 'poison';
+  if (txt.includes('火')) return '';
+  return 'neutral';
+}
+
 function renderList(reset) {
   const kw = document.getElementById('searchInput').value.trim().toLowerCase();
   const minLv = Number(document.getElementById('minLv').value) || 0;
@@ -545,10 +565,8 @@ function renderList(reset) {
     if (opt.scroll) drops = drops.filter(d => d.name.includes('卷軸'));
     if (opt.match && kw) { const mt = drops.filter(d => d.name.toLowerCase().includes(kw)); if (mt.length) drops = mt; }
 
-    const wHtml = m.weak.map(w => {
-      const c = (w.includes('聖')||w.includes('治癒'))?'holy':w.includes('冰')?'ice':w.includes('雷')?'lightning':w.includes('毒')?'poison':'';
-      return `<span class="weak-badge ${c}">${w}</span>`;
-    }).join('');
+    const wHtml = m.weak.map(w => `<span class="weak-badge ${badgeClass(w)}">${w}</span>`).join('');
+    const rHtml = (m.resist || []).map(r => `<span class="weak-badge resist ${badgeClass(r)}">${r}</span>`).join('');
 
     const dHtml = drops.length ? drops.map(d => {
       const isScroll = d.name.includes('卷軸'), isMatch = kw && d.name.toLowerCase().includes(kw), safeName = d.name.replace(/'/g, "\\'");
@@ -574,7 +592,8 @@ function renderList(reset) {
           <div class="mob-stats">HP：${m.hp} ｜ 經驗：${m.exp} ｜ 命中需求：${m.acc}</div>
         </div>
       </div>
-      ${wHtml ? `<div class="weak-tags">${wHtml}</div>` : ''}
+      ${wHtml ? `<div class="weak-tags"><span class="attr-lbl">加成：</span>${wHtml}</div>` : ''}
+      ${rHtml ? `<div class="weak-tags"><span class="attr-lbl">抗性：</span>${rHtml}</div>` : ''}
       <div class="drops-wrap">${dHtml}</div>
       ${m.maps.length ? `<div class="map-toggle" onclick="document.getElementById('${mid}').classList.toggle('open')">📍 出沒地圖（共 ${m.maps.length} 張）▾</div><ul id="${mid}" class="map-list">${m.maps.map(mp=>`<li>${mp}</li>`).join('')}</ul>` : ''}
     `;
