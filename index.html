@@ -4,16 +4,19 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Artale 掉落速查 v22</title>
+<title>Artale 掉落速查 v23</title>
 <style>
   :root { --bg:#f4f6f9; --card:#fff; --pri:#2563eb; --pri-l:#eff6ff; --txt:#1e293b; --sub:#64748b; --bd:#e2e8f0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif; background:var(--bg); color:var(--txt); padding-bottom:50px; }
   header { position:sticky; top:0; z-index:100; background:var(--card); padding:10px 12px; border-bottom:1px solid var(--bd); box-shadow:0 2px 6px rgba(0,0,0,.04); }
-  .top-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-  .app-title { font-size:16px; font-weight:700; }
+  .top-row { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; }
+  .app-title { font-size:16px; font-weight:700; white-space:nowrap; }
   .ver-tag { font-size:11px; background:#dbeafe; color:#1d4ed8; padding:1px 6px; border-radius:6px; margin-left:4px; }
-  .sync-btn { font-size:12px; padding:4px 10px; border-radius:99px; border:1px solid var(--bd); background:#f8fafc; color:var(--sub); cursor:pointer; }
+  .top-actions { display:flex; align-items:center; gap:6px; }
+  .sync-btn { font-size:12px; padding:4px 10px; border-radius:99px; border:1px solid var(--bd); background:#f8fafc; color:var(--sub); cursor:pointer; white-space:nowrap; }
+  .ext-btn { font-size:12px; padding:4px 10px; border-radius:99px; border:1px solid #fcd34d; background:#fffbeb; color:#b45309; font-weight:600; cursor:pointer; white-space:nowrap; }
+  .ext-btn:active { background:#fef3c7; }
   .search-box { display:flex; gap:8px; }
   #searchInput { flex:1; font-size:16px; padding:9px 12px; border:1.5px solid var(--bd); border-radius:10px; outline:none; background:#f8fafc; }
   #searchInput:focus { border-color:var(--pri); background:#fff; }
@@ -68,6 +71,11 @@
   .map-toggle { margin-top:8px; padding-top:7px; border-top:1px dashed var(--bd); font-size:12px; color:var(--pri); font-weight:600; cursor:pointer; }
   .map-list { display:none; margin:5px 0 0; padding-left:16px; font-size:12px; color:#475569; line-height:1.6; }
   .map-list.open { display:block; }
+  .empty-box { background:var(--card); border:1px dashed #cbd5e1; border-radius:14px; padding:26px 16px; text-align:center; margin-top:12px; }
+  .empty-title { font-size:15px; font-weight:700; color:var(--txt); margin-bottom:6px; }
+  .empty-sub { font-size:13px; color:var(--sub); line-height:1.5; margin-bottom:16px; }
+  .empty-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:11px 18px; border-radius:10px; border:none; background:#f59e0b; color:#fff; font-size:14px; font-weight:700; cursor:pointer; box-shadow:0 2px 6px rgba(245,158,11,.3); }
+  .empty-btn:active { background:#d97706; }
   .load-more { width:100%; padding:11px; font-size:14px; font-weight:600; background:var(--card); border:1px solid var(--bd); border-radius:10px; color:var(--pri); }
   #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,.92); color:#fff; padding:8px 16px; border-radius:99px; font-size:13px; font-weight:600; z-index:999; opacity:0; pointer-events:none; transition:opacity .2s; white-space:nowrap; max-width:90vw; overflow:hidden; text-overflow:ellipsis; }
   #toast.show { opacity:1; }
@@ -76,8 +84,11 @@
 <body>
 <header>
   <div class="top-row">
-    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v22</span></span>
-    <button class="sync-btn" onclick="forceSync()">↻ 同步資料</button>
+    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v23</span></span>
+    <div class="top-actions">
+      <button class="ext-btn" onclick="openKafuffu()">🔎 楓情報</button>
+      <button class="sync-btn" onclick="forceSync()">↻ 同步</button>
+    </div>
   </div>
   <div class="search-box">
     <input id="searchInput" type="search" placeholder="搜怪物、卷軸、裝備、地圖..." autocomplete="off" />
@@ -126,7 +137,8 @@
 <script>
 window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
 const BASE = 'https://a2983456456.github.io/artale-drop/';
-const CACHE_KEY = 'artale_mobile_v22';
+const KAFUFFU_URL = 'https://kafuffu20.com/artale/';
+const CACHE_KEY = 'artale_mobile_v23';
 const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
 const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
 
@@ -203,6 +215,15 @@ let selWeak = new Set(), selArea = new Set();
 
 function normKey(s) { return String(s || '').trim().replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')'); }
 function normMapStr(s) { return String(s || '').trim().replace(/:/g, '：'); }
+function escHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+
+function openKafuffu() {
+  const kw = document.getElementById('searchInput').value.trim();
+  if (kw && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(kw).then(() => showToast(`已複製「${kw}」，可直接貼上查詢`)).catch(() => {});
+  }
+  window.open(KAFUFFU_URL, '_blank', 'noopener');
+}
 
 function buildLevelSelects() {
   const minEl = document.getElementById('minLv');
@@ -403,7 +424,7 @@ async function initData(bypass = false) {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY));
       if (c && c.mobs && c.mobs.length) {
-        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v22 快取就緒'; renderList(true); return;
+        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v23 快取就緒'; renderList(true); return;
       }
     } catch (e) {}
   }
@@ -494,7 +515,7 @@ async function initData(bypass = false) {
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
     buildFilters(areaNames);
-    st.textContent = 'v22 同步完成'; renderList(true);
+    st.textContent = 'v23 同步完成'; renderList(true);
   } catch (err) {
     document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
   }
@@ -581,9 +602,12 @@ function badgeClass(txt) {
 }
 
 function renderList(reset) {
-  const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+  const rawKw = document.getElementById('searchInput').value.trim();
+  const kw = rawKw.toLowerCase();
   const minLv = Number(document.getElementById('minLv').value) || 0;
   const maxLv = Number(document.getElementById('maxLv').value) || 999;
+  const box = document.getElementById('cardContainer');
+
   if (reset) {
     filtered = allMobs.filter(m => {
       if (m.lv < minLv || m.lv > maxLv) return false;
@@ -591,9 +615,27 @@ function renderList(reset) {
       if (selArea.size && ![...selArea].some(a => m.areas.includes(a))) return false;
       return !kw || m.name.toLowerCase().includes(kw) || m.maps.some(mp => mp.toLowerCase().includes(kw)) || m.drops.some(d => d.name.toLowerCase().includes(kw));
     });
-    shown = 0; document.getElementById('cardContainer').innerHTML = '';
+    shown = 0; box.innerHTML = '';
   }
-  const box = document.getElementById('cardContainer');
+
+  document.getElementById('resultCount').textContent = `共找到 ${filtered.length} 隻怪物`;
+
+  if (!filtered.length) {
+    const title = rawKw ? `舊站查無「${escHtml(rawKw)}」相關資料` : '目前條件下查無符合的怪物';
+    const sub = rawKw
+      ? '可能是最新改版新增的技能書、裝備或怪物。<br>點擊下方按鈕會自動複製關鍵字並前往楓情報查詢。'
+      : '可試著放寬等級／區域篩選，或直接前往楓情報查看最新圖鑑。';
+    box.innerHTML = `
+      <div class="empty-box">
+        <div class="empty-title">${title}</div>
+        <div class="empty-sub">${sub}</div>
+        <button type="button" class="empty-btn" onclick="openKafuffu()">🔎 前往楓情報查詢最新圖鑑</button>
+      </div>
+    `;
+    document.getElementById('loadMoreBtn').style.display = 'none';
+    return;
+  }
+
   filtered.slice(shown, shown + 30).forEach((m, i) => {
     let drops = m.drops;
     if (opt.junk) drops = drops.filter(d => !JUNKS.some(j => d.name.includes(j)));
@@ -635,7 +677,6 @@ function renderList(reset) {
     box.appendChild(card);
   });
   shown += Math.min(30, filtered.length - shown);
-  document.getElementById('resultCount').textContent = `共找到 ${filtered.length} 隻怪物`;
   document.getElementById('loadMoreBtn').style.display = shown < filtered.length ? 'block' : 'none';
 }
 
