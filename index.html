@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Artale 掉落速查 v21</title>
+<title>Artale 掉落速查 v22</title>
 <style>
   :root { --bg:#f4f6f9; --card:#fff; --pri:#2563eb; --pri-l:#eff6ff; --txt:#1e293b; --sub:#64748b; --bd:#e2e8f0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -76,7 +76,7 @@
 <body>
 <header>
   <div class="top-row">
-    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v21</span></span>
+    <span class="app-title">🍁 Artale 掉落速查<span class="ver-tag">v22</span></span>
     <button class="sync-btn" onclick="forceSync()">↻ 同步資料</button>
   </div>
   <div class="search-box">
@@ -85,8 +85,8 @@
   </div>
   <div class="quick-bar">
     <div id="btnFilter" class="chip" onclick="toggleOpt('drawer')">⚙️ 篩選</div>
-    <div id="btnIconOnly" class="chip active" onclick="toggleOpt('iconOnly')">🧩 掉落純圖示</div>
-    <div id="btnJunk" class="chip active" onclick="toggleOpt('junk')">✨ 隱藏藥水/礦/箭</div>
+    <div id="btnIconOnly" class="chip" onclick="toggleOpt('iconOnly')">🧩 掉落純圖示</div>
+    <div id="btnJunk" class="chip" onclick="toggleOpt('junk')">✨ 隱藏藥水/礦/箭</div>
     <div id="btnScroll" class="chip" onclick="toggleOpt('scroll')">📜 只看卷軸</div>
     <div id="btnMatch" class="chip" onclick="toggleOpt('match')">🎯 只顯示符合</div>
   </div>
@@ -126,7 +126,7 @@
 <script>
 window.onerror = function(msg) { document.getElementById('resultCount').textContent = '發生錯誤：' + msg; };
 const BASE = 'https://a2983456456.github.io/artale-drop/';
-const CACHE_KEY = 'artale_mobile_v21';
+const CACHE_KEY = 'artale_mobile_v22';
 const WEAKS = ['火加成', '冰加成', '雷加成', '毒加成', '聖加成', '可治癒'];
 const JUNKS = ['藥水', '箭矢', '彈丸', '楓幣', '母礦', '青蘋果', '活力神水', '馴鹿奶', '黃昏之露', '清晨之露'];
 
@@ -198,7 +198,7 @@ function getMobActionUrls(id) {
 }
 
 let allMobs = [], filtered = [], shown = 0, toastTimer = null;
-let opt = { iconOnly: true, junk: true, scroll: false, match: false };
+let opt = { iconOnly: false, junk: false, scroll: false, match: false };
 let selWeak = new Set(), selArea = new Set();
 
 function normKey(s) { return String(s || '').trim().replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')'); }
@@ -332,7 +332,6 @@ function collectStrings(node, out) {
   }
 }
 
-// 精準建立區域前綴表與例外地圖表，避免拆出通用字眼造成跨島誤判
 function buildAreaRules(areaRaw, exceptionRaw) {
   const areaNames = [];
   const prefixToAreas = {};
@@ -404,7 +403,7 @@ async function initData(bypass = false) {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY));
       if (c && c.mobs && c.mobs.length) {
-        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v21 快取就緒'; renderList(true); return;
+        allMobs = c.mobs; buildFilters(c.areas || []); st.textContent = 'v22 快取就緒'; renderList(true); return;
       }
     } catch (e) {}
   }
@@ -457,18 +456,15 @@ async function initData(bypass = false) {
       }
 
       maps.forEach(mp => {
-        // 1. 優先精準比對 map_exception.json 完整地圖名
         if (exactMapToAreas[mp]) {
           exactMapToAreas[mp].forEach(a => matchedAreaSet.add(a));
           return;
         }
         const prefix = mp.includes('：') ? mp.split('：')[0].trim() : '';
-        // 2. 精準比對 area.json 的地圖前綴（排除複合區「台灣」與「隱藏地圖」）
         if (prefix && prefix !== '台灣' && prefix !== '隱藏地圖' && prefixToAreas[prefix]) {
           prefixToAreas[prefix].forEach(a => matchedAreaSet.add(a));
           return;
         }
-        // 3. 若有一般前綴但不在 area.json 內，只用「前綴」比對子地圖表，避免子地名跨島誤判
         if (prefix && prefix !== '台灣' && prefix !== '隱藏地圖') {
           let hit = false;
           for (const [areaName, kws] of Object.entries(AREA_SUB_KWS)) {
@@ -480,7 +476,6 @@ async function initData(bypass = false) {
           }
           if (hit) return;
         }
-        // 4. 處理「台灣：」、「隱藏地圖：」或無前綴的地圖
         const subPart = mp.includes('：') ? mp.split('：')[1].trim() : mp;
         for (const [areaName, kws] of Object.entries(AREA_SUB_KWS)) {
           if (!areaSet.has(areaName)) continue;
@@ -499,7 +494,7 @@ async function initData(bypass = false) {
 
     localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
     buildFilters(areaNames);
-    st.textContent = 'v21 同步完成'; renderList(true);
+    st.textContent = 'v22 同步完成'; renderList(true);
   } catch (err) {
     document.getElementById('resultCount').textContent = '載入失敗：' + err.message;
   }
