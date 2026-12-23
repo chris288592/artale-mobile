@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Artale 組隊經驗換算器</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 12px 0;
+      text-align: center;
+      color: #111827;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      color: #374151;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 10px;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .stat-val {
+      font-weight: 700;
+      color: #111827;
+    }
+    .progress-wrap {
+      background: #e5e7eb;
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
+      margin: 10px 0 4px 0;
+    }
+    .progress-bar {
+      background: var(--primary);
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .progress-text {
+      text-align: right;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .mult-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .mult-btn {
+      padding: 10px 0;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #374151;
+      cursor: pointer;
+    }
+    .mult-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .highlight-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-top: 12px;
+    }
+    .highlight-num {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+    .highlight-sub {
+      font-size: 0.82rem;
+      color: #1e40af;
+      margin-top: 4px;
+    }
+    .counter-controls {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn {
+      padding: 14px 12px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-add {
+      background: var(--success);
+      color: #fff;
+      font-size: 1.15rem;
+    }
+    .btn-add:active { opacity: 0.85; }
+    .btn-sub {
+      background: #f3f4f6;
+      color: #374151;
+      border: 1px solid #d1d5db;
+    }
+    .btn-reset {
+      background: transparent;
+      color: var(--danger);
+      font-size: 0.8rem;
+      padding: 4px 8px;
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .level-up-banner {
+      display: none;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .badge-lvl {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1d4ed8;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+    .note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Artale 組隊經驗換算器</h1>
+
+    <!-- 角色設定 -->
+    <div class="card">
+      <div class="card-title">
+        <span>1. 初始角色狀態</span>
+        <button class="btn-reset" onclick="resetRuns()">歸零已打場數</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="levelInput">起始等級</label>
+          <input type="number" id="levelInput" min="1" max="199" value="87" oninput="saveAndCalc()" />
+        </div>
+        <div>
+          <label for="curExpInput">起始實際經驗值</label>
+          <input type="number" id="curExpInput" min="0" value="0" oninput="saveAndCalc()" />
+        </div>
+      </div>
+
+      <div class="stat-row" style="margin-top:12px;">
+        <span>目前實際等級<span class="badge-lvl" id="currentLevelBadge">Lv.87</span></span>
+        <span class="stat-val" id="needTotalExp">0</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="progress-text" id="progressText">0.00%</div>
+
+      <div class="stat-row">
+        <span>距離下一級還差經驗</span>
+        <span class="stat-val" id="remainExp">0</span>
+      </div>
+    </div>
+
+    <!-- 任務與倍率 -->
+    <div class="card">
+      <div class="card-title">2. 選擇組隊任務與倍率</div>
+      <label for="pqSelect">組隊任務（不含打怪經驗）</label>
+      <select id="pqSelect" onchange="saveAndCalc()">
+        <option value="moon">月妙的年糕 (1,600)</option>
+        <option value="slime">超級綠水靈 / 超綠 (4,800)</option>
+        <option value="101">時空的裂縫 / 101 (41,500)</option>
+        <option value="orbis_exp">女神的痕跡 - 經驗團 (24,700)</option>
+        <option value="orbis_boss">女神的痕跡 - 王團全程 (59,400)</option>
+        <option value="ppq_auto" selected>金勾海賊王 (依當下等級自動判斷)</option>
+        <option value="rj_base">羅密歐與茱麗葉 (~195,000)</option>
+        <option value="rj_perfect">羅密歐與茱麗葉 (完美通關 ~210,000)</option>
+      </select>
+
+      <label style="margin-top: 12px;">經驗倍率</label>
+      <div class="mult-group">
+        <button class="mult-btn" data-mult="1" onclick="setMult(1)">1x</button>
+        <button class="mult-btn" data-mult="2" onclick="setMult(2)">2x</button>
+        <button class="mult-btn" data-mult="3" onclick="setMult(3)">3x</button>
+        <button class="mult-btn active" data-mult="4" onclick="setMult(4)">4x</button>
+      </div>
+
+      <div class="stat-row" style="margin-top: 12px;">
+        <span>單場獲得經驗（依當前等級）</span>
+        <span class="stat-val" id="perRunExp">0</span>
+      </div>
+      <div class="stat-row">
+        <span>單場佔當前等級</span>
+        <span class="stat-val" id="perRunPct">0.00%</span>
+      </div>
+    </div>
+
+    <!-- 紀錄與剩餘場數 -->
+    <div class="card">
+      <div class="card-title">
+        <span>3. 刷場紀錄與換算結果</span>
+        <span style="font-size:0.85rem; color:var(--primary);">已打 <strong id="runsDoneText">0</strong> 場</span>
+      </div>
+
+      <div class="highlight-box">
+        <div style="font-size:0.85rem; color:#1e40af; font-weight:600;" id="runsLeftTitle">距離下一級還需要打</div>
+        <div class="highlight-num" id="runsLeftText">0 場</div>
+        <div class="highlight-sub" id="afterRunsSummary">累計已賺取經驗：0</div>
+      </div>
+
+      <div class="level-up-banner" id="levelUpBanner"></div>
+
+      <div class="counter-controls">
+        <button class="btn btn-sub" onclick="changeRuns(-1)">-1 場</button>
+        <button class="btn btn-add" onclick="changeRuns(1)">+1 場</button>
+      </div>
+    </div>
+
+    <div class="note">
+      資料會自動儲存在此手機瀏覽器中；按「+1 場」達標時會自動進位等級並帶入溢出經驗。
+    </div>
+  </div>
+
+  <script>
+    // 1 ~ 200 級升下一級所需經驗值表 (Artale)
+    const EXP_TABLE = {
+      1:15,2:34,3:57,4:92,5:135,6:372,7:560,8:840,9:1242,10:1716,
+      11:2360,12:3216,13:4200,14:5460,15:7050,16:8840,17:11040,18:13716,19:16680,20:20216,
+      21:24402,22:28980,23:34320,24:40512,25:47216,26:54900,27:63666,28:73080,29:83720,30:95700,
+      31:108480,32:122760,33:138666,34:155540,35:174216,36:194832,37:216600,38:240500,39:266682,40:294216,
+      41:324240,42:356916,43:391160,44:428280,45:468450,46:510420,47:555680,48:604416,49:655200,50:709716,
+      51:748608,52:789631,53:832902,54:878545,55:926689,56:977471,57:1031036,58:1087536,59:1147132,60:1209994,
+      61:1276301,62:1346242,63:1420016,64:1497832,65:1579913,66:1666492,67:1757815,68:1854143,69:1955750,70:2062925,
+      71:2175973,72:2295216,73:2420993,74:2553663,75:2693603,76:2841212,77:2996910,78:3161140,79:3334370,80:3517093,
+      81:3709829,82:3913127,83:4127566,84:4353756,85:4592341,86:4844001,87:5109452,88:5389449,89:5684790,90:5996316,
+      91:6324914,92:6671519,93:7037118,94:7422752,95:7829518,96:8258575,97:8711144,98:9188514,99:9692044,100:10223168,
+      101:10783397,102:11374327,103:11997640,104:12655110,105:13348610,106:14080113,107:14851703,108:15665576,109:16524049,110:17429566,
+      111:18384706,112:19392187,113:20454878,114:21575805,115:22758159,116:24005306,117:25320796,118:26708375,119:28171993,120:29715818,
+      121:31344244,122:33061908,123:34873700,124:36784778,125:38800583,126:40926854,127:43169645,128:45535341,129:48030677,130:50662758,
+      131:53439077,132:56367538,133:59456479,134:62714694,135:66151459,136:69776558,137:73600313,138:77633610,139:81887931,140:86375389,
+      141:91108760,142:96101520,143:101367883,144:106922842,145:112782213,146:118962678,147:125481832,148:132358236,149:139611467,150:147262175,
+      151:155332142,152:163844343,153:172823012,154:182293713,155:192283408,156:202820538,157:213935103,158:225658746,159:238024845,160:251068606,
+      161:264827165,162:279339693,163:294647508,164:310794191,165:327825712,166:345790561,167:364739883,168:384727628,169:405810702,170:428049128,
+      171:451506220,172:476248760,173:502347192,174:529875818,175:558913012,176:589541445,177:621848316,178:655925603,179:691870326,180:729784819,
+      181:769777027,182:811960808,183:856456260,184:903390063,185:952895838,186:1005114529,187:1060194805,188:1118293480,189:1179575962,190:1244216724,
+      191:1312399800,192:1384319309,193:1460180007,194:1540197871,195:1624600714,196:1713628833,197:1807535693,198:1906588648,199:2011069705,200:2121276324
+    };
+
+    const PQ_BASE_EXP = {
+      moon: 1600,
+      slime: 4800,
+      "101": 41500,
+      orbis_exp: 24700,
+      orbis_boss: 59400,
+      rj_base: 195000,
+      rj_perfect: 210000
+    };
+
+    let state = {
+      level: 87,
+      curExp: 0,
+      pq: "ppq_auto",
+      mult: 4,
+      runsDone: 0
+    };
+
+    function loadState() {
+      const saved = localStorage.getItem("artale_pq_calc_v1");
+      if (saved) {
+        try {
+          state = { ...state, ...JSON.parse(saved) };
+        } catch (e) {}
+      }
+      document.getElementById("levelInput").value = state.level;
+      document.getElementById("curExpInput").value = state.curExp;
+      document.getElementById("pqSelect").value = state.pq;
+      updateMultButtons();
+      calculate();
+    }
+
+    function saveAndCalc() {
+      state.level = Math.min(200, Math.max(1, parseInt(document.getElementById("levelInput").value) || 1));
+      state.curExp = Math.max(0, parseInt(document.getElementById("curExpInput").value) || 0);
+      state.pq = document.getElementById("pqSelect").value;
+      localStorage.setItem("artale_pq_calc_v1", JSON.stringify(state));
+      calculate();
+    }
+
+    function setMult(m) {
+      state.mult = m;
+      updateMultButtons();
+      saveAndCalc();
+    }
+
+    function updateMultButtons() {
+      document.querySelectorAll(".mult-btn").forEach(btn => {
+        btn.classList.toggle("active", parseInt(btn.dataset.mult) === state.mult);
+      });
+    }
+
+    function changeRuns(delta) {
+      state.runsDone = Math.max(0, state.runsDone + delta);
+      saveAndCalc();
+    }
+
+    function resetRuns() {
+      state.runsDone = 0;
+      saveAndCalc();
+    }
+
+    function getBaseExp(pqKey, lvl) {
+      if (pqKey === "ppq_auto") {
+        if (lvl <= 70) return 50000;
+        if (lvl <= 85) return 72500;
+        return 95000;
+      }
+      return PQ_BASE_EXP[pqKey] || 0;
+    }
+
+    function calculate() {
+      // 模擬從起始狀態開始，一場一場結算並自動進位等級（含溢出經驗帶入下一級）
+      let simLevel = state.level;
+      let simExp = state.curExp;
+      let totalEarnedByRuns = 0;
+
+      for (let i = 0; i < state.runsDone; i++) {
+        if (simLevel >= 200) break;
+        const gained = getBaseExp(state.pq, simLevel) * state.mult;
+        totalEarnedByRuns += gained;
+        simExp += gained;
+
+        while (simLevel < 200 && simExp >= (EXP_TABLE[simLevel] || Infinity)) {
+          simExp -= EXP_TABLE[simLevel];
+          simLevel++;
+        }
+      }
+
+      const leveledUpCount = simLevel - state.level;
+      const needTotal = EXP_TABLE[simLevel] || 0;
+      const perRunNow = getBaseExp(state.pq, simLevel) * state.mult;
+      const remain = Math.max(0, needTotal - simExp);
+      const pct = needTotal > 0 ? Math.min(100, (simExp / needTotal) * 100) : 100;
+      const perRunPct = needTotal > 0 ? (perRunNow / needTotal) * 100 : 0;
+      const runsLeft = (simLevel < 200 && perRunNow > 0) ? Math.ceil(remain / perRunNow) : 0;
+
+      document.getElementById("currentLevelBadge").textContent =
+        leveledUpCount > 0 ? `Lv.${simLevel} (+${leveledUpCount})` : `Lv.${simLevel}`;
+      document.getElementById("needTotalExp").textContent =
+        simLevel >= 200 ? "已滿級" : needTotal.toLocaleString();
+      document.getElementById("remainExp").textContent =
+        simLevel >= 200 ? "0" : remain.toLocaleString();
+      document.getElementById("progressBar").style.width = pct.toFixed(2) + "%";
+      document.getElementById("progressText").textContent =
+        `${pct.toFixed(2)}% （${simExp.toLocaleString()} / ${needTotal.toLocaleString()}）`;
+
+      document.getElementById("perRunExp").textContent = perRunNow.toLocaleString();
+      document.getElementById("perRunPct").textContent = perRunPct.toFixed(2) + "%";
+
+      document.getElementById("runsDoneText").textContent = state.runsDone;
+      document.getElementById("runsLeftTitle").textContent =
+        simLevel >= 200 ? "已達最高等級" : `距離 Lv.${simLevel + 1} 還需要打`;
+      document.getElementById("runsLeftText").textContent =
+        simLevel >= 200 ? "完成！" : `${runsLeft} 場`;
+      document.getElementById("afterRunsSummary").textContent =
+        `累計已賺取經驗：${totalEarnedByRuns.toLocaleString()}`;
+
+      const banner = document.getElementById("levelUpBanner");
+      if (leveledUpCount > 0) {
+        banner.style.display = "block";
+        banner.textContent = `已自動升級至 Lv.${simLevel}（連升 ${leveledUpCount} 級），溢出經驗 ${simExp.toLocaleString()} 已帶入！`;
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
