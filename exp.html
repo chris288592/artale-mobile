@@ -433,8 +433,8 @@
       if (state.inputMode === newMode) return;
       const lvlExp = EXP_TABLE[state.level] || 1;
       if (newMode === "pct") {
-        // 從實際經驗換算成 % 數
-        state.curPct = parseFloat(((state.curExp / lvlExp) * 100).toFixed(2));
+        // 從實際經驗換算成 % 數（無條件捨去）
+        state.curPct = Math.floor((state.curExp / lvlExp) * 10000) / 100;
       } else {
         // 從 % 數換算成實際經驗
         state.curExp = Math.round((state.curPct / 100) * lvlExp);
@@ -451,7 +451,7 @@
       if (state.inputMode === "pct") {
         state.curExp = Math.round((state.curPct / 100) * lvlExp);
       } else {
-        state.curPct = parseFloat(((state.curExp / lvlExp) * 100).toFixed(2));
+        state.curPct = Math.floor((state.curExp / lvlExp) * 10000) / 100;
       }
       saveState();
       calculate();
@@ -487,7 +487,7 @@
         state.curExp = Math.round((state.curPct / 100) * lvlExp);
       } else {
         state.curExp = Math.max(0, Math.floor(rawVal));
-        state.curPct = parseFloat(((state.curExp / lvlExp) * 100).toFixed(2));
+        state.curPct = Math.floor((state.curExp / lvlExp) * 10000) / 100;
       }
 
       saveState();
@@ -549,7 +549,9 @@
       const perRunNow = getBaseExp(state.pq, simLevel) * state.mult;
       const remain = Math.max(0, needTotal - simExp);
       const pct = needTotal > 0 ? Math.min(100, (simExp / needTotal) * 100) : 100;
+      const pctFloor = Math.floor(pct * 100) / 100;
       const perRunPct = needTotal > 0 ? (perRunNow / needTotal) * 100 : 0;
+      const perRunPctFloor = Math.floor(perRunPct * 100) / 100;
       const runsLeft = (simLevel < 200 && perRunNow > 0) ? Math.ceil(remain / perRunNow) : 0;
 
       document.getElementById("currentLevelBadge").textContent =
@@ -558,12 +560,12 @@
         simLevel >= 200 ? "已滿級" : needTotal.toLocaleString();
       document.getElementById("remainExp").textContent =
         simLevel >= 200 ? "0" : remain.toLocaleString();
-      document.getElementById("progressBar").style.width = pct.toFixed(2) + "%";
+      document.getElementById("progressBar").style.width = pctFloor.toFixed(2) + "%";
       document.getElementById("progressText").textContent =
-        `${pct.toFixed(2)}% （${simExp.toLocaleString()} / ${needTotal.toLocaleString()}）`;
+        `${pctFloor.toFixed(2)}% （${simExp.toLocaleString()} / ${needTotal.toLocaleString()}）`;
 
       document.getElementById("perRunExp").textContent = perRunNow.toLocaleString();
-      document.getElementById("perRunPct").textContent = perRunPct.toFixed(2) + "%";
+      document.getElementById("perRunPct").textContent = perRunPctFloor.toFixed(2) + "%";
 
       document.getElementById("runsDoneText").textContent = state.runsDone;
       document.getElementById("runsLeftTitle").textContent =
