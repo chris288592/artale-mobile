@@ -225,8 +225,8 @@
       </div>
       <div class="grid-2">
         <div>
-          <label for="levelInput">起始等級</label>
-          <input type="number" id="levelInput" min="1" max="199" value="87" oninput="saveAndCalc()" />
+          <label for="levelSelect">起始等級</label>
+          <select id="levelSelect" onchange="saveAndCalc()"></select>
         </div>
         <div>
           <label for="curExpInput">起始實際經驗值</label>
@@ -235,7 +235,7 @@
       </div>
 
       <div class="stat-row" style="margin-top:12px;">
-        <span>目前實際等級<span class="badge-lvl" id="currentLevelBadge">Lv.87</span></span>
+        <span>目前實際等級<span class="badge-lvl" id="currentLevelBadge">Lv.1</span></span>
         <span class="stat-val" id="needTotalExp">0</span>
       </div>
       <div class="progress-wrap">
@@ -304,7 +304,7 @@
     </div>
 
     <div class="note">
-      資料會自動儲存在此手機瀏覽器中；按「+1 場」達標時會自動進位等級並帶入溢出經驗。
+      資料會自動儲存在各自手機瀏覽器中；按「+1 場」達標時會自動進位等級並帶入溢出經驗。
     </div>
   </div>
 
@@ -344,21 +344,31 @@
     };
 
     let state = {
-      level: 87,
+      level: 1,
       curExp: 0,
       pq: "ppq_auto",
       mult: 4,
       runsDone: 0
     };
 
+    function initLevelSelect() {
+      const sel = document.getElementById("levelSelect");
+      let html = "";
+      for (let lvl = 1; lvl <= 199; lvl++) {
+        html += `<option value="${lvl}">Lv. ${lvl}</option>`;
+      }
+      sel.innerHTML = html;
+    }
+
     function loadState() {
-      const saved = localStorage.getItem("artale_pq_calc_v1");
+      initLevelSelect();
+      const saved = localStorage.getItem("artale_pq_calc_v2");
       if (saved) {
         try {
           state = { ...state, ...JSON.parse(saved) };
         } catch (e) {}
       }
-      document.getElementById("levelInput").value = state.level;
+      document.getElementById("levelSelect").value = state.level;
       document.getElementById("curExpInput").value = state.curExp;
       document.getElementById("pqSelect").value = state.pq;
       updateMultButtons();
@@ -366,10 +376,10 @@
     }
 
     function saveAndCalc() {
-      state.level = Math.min(200, Math.max(1, parseInt(document.getElementById("levelInput").value) || 1));
+      state.level = Math.min(199, Math.max(1, parseInt(document.getElementById("levelSelect").value) || 1));
       state.curExp = Math.max(0, parseInt(document.getElementById("curExpInput").value) || 0);
       state.pq = document.getElementById("pqSelect").value;
-      localStorage.setItem("artale_pq_calc_v1", JSON.stringify(state));
+      localStorage.setItem("artale_pq_calc_v2", JSON.stringify(state));
       calculate();
     }
 
@@ -405,7 +415,6 @@
     }
 
     function calculate() {
-      // 模擬從起始狀態開始，一場一場結算並自動進位等級（含溢出經驗帶入下一級）
       let simLevel = state.level;
       let simExp = state.curExp;
       let totalEarnedByRuns = 0;
