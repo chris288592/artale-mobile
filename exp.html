@@ -349,6 +349,13 @@
     <div class="note">
       資料會自動儲存在各自手機瀏覽器中；按「+1 場」達標時會自動進位等級並帶入溢出經驗。
     </div>
+
+    <div class="note" style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);">
+      Made by <strong>克里斯</strong> ｜
+      <a href="https://www.threads.net/@chrisfit_8592" target="_blank" style="color: var(--primary); text-decoration: none; font-weight: 600;">Threads 回報與建議</a>
+      <br />
+      <span style="font-size: 0.72rem; color: #9ca3af;">※ 非官方工具，經驗數據僅供參考；資料皆儲存於各自瀏覽器。</span>
+    </div>
   </div>
 
   <script>
@@ -433,10 +440,8 @@
       if (state.inputMode === newMode) return;
       const lvlExp = EXP_TABLE[state.level] || 1;
       if (newMode === "pct") {
-        // 從實際經驗換算成 % 數（無條件捨去）
         state.curPct = Math.floor((state.curExp / lvlExp) * 10000) / 100;
       } else {
-        // 從 % 數換算成實際經驗
         state.curExp = Math.round((state.curPct / 100) * lvlExp);
       }
       state.inputMode = newMode;
