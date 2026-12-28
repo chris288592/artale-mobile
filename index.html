@@ -518,7 +518,11 @@ async function initData(bypass = false) {
       return { name, mobId, lv, hp, exp, acc, weak, resist, drops, maps, areas: [...matchedAreaSet] };
     }).filter(Boolean).sort((a, b) => a.lv - b.lv);
 
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
+    try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ mobs: allMobs, areas: areaNames }));
+      } catch (e) {
+        console.warn('本地快取空間已滿，改用記憶體執行');
+      }
     buildFilters(areaNames);
     st.textContent = 'v23 同步完成'; renderList(true);
   } catch (err) {
