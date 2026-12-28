@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Artale 組隊經驗換算器</title>
+  <title>Artale 組隊場數換算器</title>
   <style>
     :root {
       --bg: #f4f6f9;
       --card: #ffffff;
       --primary: #2563eb;
-      --primary-hover: #1d4ed8;
       --success: #16a34a;
       --danger: #dc2626;
       --text: #1f2937;
@@ -52,11 +51,6 @@
       justify-content: space-between;
       align-items: center;
     }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1.6fr;
-      gap: 10px;
-    }
     label {
       display: block;
       font-size: 0.8rem;
@@ -64,37 +58,7 @@
       margin-bottom: 4px;
       font-weight: 600;
     }
-    .label-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 4px;
-    }
-    .label-row label {
-      margin-bottom: 0;
-    }
-    .mode-switch {
-      display: inline-flex;
-      background: #e5e7eb;
-      border-radius: 8px;
-      padding: 2px;
-    }
-    .mode-btn {
-      border: none;
-      background: transparent;
-      color: #4b5563;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .mode-btn.active {
-      background: #fff;
-      color: var(--primary);
-      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-    }
-    input, select {
+    select {
       width: 100%;
       padding: 10px 12px;
       font-size: 1rem;
@@ -104,15 +68,9 @@
       color: var(--text);
       outline: none;
     }
-    input:focus, select:focus {
+    select:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
-    }
-    .input-hint {
-      font-size: 0.72rem;
-      color: var(--muted);
-      margin-top: 3px;
-      text-align: right;
     }
     .stat-row {
       display: flex;
@@ -125,25 +83,6 @@
     .stat-val {
       font-weight: 700;
       color: #111827;
-    }
-    .progress-wrap {
-      background: #e5e7eb;
-      border-radius: 999px;
-      height: 12px;
-      overflow: hidden;
-      margin: 10px 0 4px 0;
-    }
-    .progress-bar {
-      background: var(--primary);
-      height: 100%;
-      width: 0%;
-      transition: width 0.25s ease;
-    }
-    .progress-text {
-      text-align: right;
-      font-size: 0.8rem;
-      color: var(--muted);
-      font-weight: 600;
     }
     .mult-group {
       display: grid;
@@ -170,20 +109,20 @@
       background: #eff6ff;
       border: 1px solid #bfdbfe;
       border-radius: 12px;
-      padding: 12px;
+      padding: 14px 12px;
       text-align: center;
-      margin-top: 12px;
+      margin-top: 8px;
     }
     .highlight-num {
-      font-size: 2rem;
+      font-size: 2.2rem;
       font-weight: 800;
       color: var(--primary);
-      line-height: 1.1;
+      line-height: 1.15;
     }
     .highlight-sub {
-      font-size: 0.82rem;
+      font-size: 0.85rem;
       color: #1e40af;
-      margin-top: 4px;
+      margin-top: 6px;
     }
     .counter-controls {
       display: grid;
@@ -219,28 +158,6 @@
       border-radius: 8px;
       cursor: pointer;
     }
-    .level-up-banner {
-      display: none;
-      background: #dcfce7;
-      color: #166534;
-      border: 1px solid #86efac;
-      border-radius: 10px;
-      padding: 10px;
-      margin-top: 10px;
-      text-align: center;
-      font-weight: 700;
-      font-size: 0.9rem;
-    }
-    .badge-lvl {
-      display: inline-block;
-      background: #dbeafe;
-      color: #1d4ed8;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      margin-left: 6px;
-    }
     .note {
       font-size: 0.78rem;
       color: var(--muted);
@@ -251,51 +168,18 @@
 </head>
 <body>
   <div class="container">
-    <h1>Artale 組隊經驗換算器</h1>
+    <h1>Artale 組隊場數換算器</h1>
 
-    <!-- 角色設定 -->
+    <!-- 角色等級與任務 -->
     <div class="card">
       <div class="card-title">
-        <span>1. 初始角色狀態</span>
-        <button class="btn-reset" onclick="resetRuns()">歸零已打場數</button>
-      </div>
-      <div class="grid-2">
-        <div>
-          <label for="levelSelect">起始等級</label>
-          <select id="levelSelect" onchange="onLevelChange()"></select>
-        </div>
-        <div>
-          <div class="label-row">
-            <label for="curExpInput" id="expInputLabel">起始實際經驗值</label>
-            <div class="mode-switch">
-              <button type="button" class="mode-btn active" id="modeExpBtn" onclick="switchMode('exp')">經驗值</button>
-              <button type="button" class="mode-btn" id="modePctBtn" onclick="switchMode('pct')">% 數</button>
-            </div>
-          </div>
-          <input type="number" id="curExpInput" min="0" step="1" value="0" oninput="saveAndCalc()" />
-          <div class="input-hint" id="expInputHint">輸入實際數字，例如 1377978</div>
-        </div>
+        <span>1. 選擇等級與組隊任務</span>
       </div>
 
-      <div class="stat-row" style="margin-top:12px;">
-        <span>目前實際等級<span class="badge-lvl" id="currentLevelBadge">Lv.1</span></span>
-        <span class="stat-val" id="needTotalExp">0</span>
-      </div>
-      <div class="progress-wrap">
-        <div class="progress-bar" id="progressBar"></div>
-      </div>
-      <div class="progress-text" id="progressText">0.00%</div>
+      <label for="levelSelect">目前等級</label>
+      <select id="levelSelect" onchange="saveAndCalc()"></select>
 
-      <div class="stat-row">
-        <span>距離下一級還差經驗</span>
-        <span class="stat-val" id="remainExp">0</span>
-      </div>
-    </div>
-
-    <!-- 任務與倍率 -->
-    <div class="card">
-      <div class="card-title">2. 選擇組隊任務與倍率</div>
-      <label for="pqSelect">組隊任務（不含打怪經驗）</label>
+      <label for="pqSelect" style="margin-top: 12px;">組隊任務（不含打怪經驗）</label>
       <select id="pqSelect" onchange="saveAndCalc()">
         <option value="moon">月妙的年糕 (1,600)</option>
         <option value="slime">超級綠水靈 / 超綠 (4,800)</option>
@@ -316,29 +200,31 @@
       </div>
 
       <div class="stat-row" style="margin-top: 12px;">
-        <span>單場獲得經驗（依當前等級）</span>
+        <span>此等級升一級總需求</span>
+        <span class="stat-val" id="needTotalExp">0</span>
+      </div>
+      <div class="stat-row">
+        <span>單場通關獲得經驗</span>
         <span class="stat-val" id="perRunExp">0</span>
       </div>
       <div class="stat-row">
-        <span>單場佔當前等級</span>
+        <span>單場約佔此等級</span>
         <span class="stat-val" id="perRunPct">0.00%</span>
       </div>
     </div>
 
-    <!-- 紀錄與剩餘場數 -->
+    <!-- 換算結果與簡易計數 -->
     <div class="card">
       <div class="card-title">
-        <span>3. 刷場紀錄與換算結果</span>
-        <span style="font-size:0.85rem; color:var(--primary);">已打 <strong id="runsDoneText">0</strong> 場</span>
+        <span>2. 升等場數換算與計數</span>
+        <button class="btn-reset" onclick="resetRuns()">歸零已打場數</button>
       </div>
 
       <div class="highlight-box">
-        <div style="font-size:0.85rem; color:#1e40af; font-weight:600;" id="runsLeftTitle">距離下一級還需要打</div>
-        <div class="highlight-num" id="runsLeftText">0 場</div>
-        <div class="highlight-sub" id="afterRunsSummary">累計已賺取經驗：0</div>
+        <div style="font-size:0.85rem; color:#1e40af; font-weight:600;" id="runsTotalTitle">從 0% 升一級需要打</div>
+        <div class="highlight-num" id="runsTotalText">0 場</div>
+        <div class="highlight-sub" id="runsRemainSub">已打 <strong>0</strong> 場 ｜ 參考還差 <strong>0</strong> 場</div>
       </div>
-
-      <div class="level-up-banner" id="levelUpBanner"></div>
 
       <div class="counter-controls">
         <button class="btn btn-sub" onclick="changeRuns(-1)">-1 場</button>
@@ -347,7 +233,8 @@
     </div>
 
     <div class="note">
-      資料會自動儲存在各自手機瀏覽器中；按「+1 場」達標時會自動進位等級並帶入溢出經驗。
+      僅以通關固定經驗計算（未含打怪浮動經驗），實際升級場數通常會更少。<br />
+      紀錄自動儲存於各自手機瀏覽器中。
     </div>
 
     <div class="note" style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);">
@@ -395,9 +282,6 @@
 
     let state = {
       level: 1,
-      inputMode: "exp", // "exp" or "pct"
-      curExp: 0,
-      curPct: 0,
       pq: "ppq_auto",
       mult: 4,
       runsDone: 0
@@ -412,59 +296,9 @@
       sel.innerHTML = html;
     }
 
-    function applyModeUI() {
-      const isPct = state.inputMode === "pct";
-      document.getElementById("modeExpBtn").classList.toggle("active", !isPct);
-      document.getElementById("modePctBtn").classList.toggle("active", isPct);
-
-      const input = document.getElementById("curExpInput");
-      const label = document.getElementById("expInputLabel");
-      const hint = document.getElementById("expInputHint");
-
-      if (isPct) {
-        label.textContent = "起始經驗百分比 (%)";
-        input.step = "0.01";
-        input.max = "99.99";
-        input.value = state.curPct;
-        hint.textContent = "請看底部黃色條，例如 25.56";
-      } else {
-        label.textContent = "起始實際經驗值";
-        input.step = "1";
-        input.removeAttribute("max");
-        input.value = state.curExp;
-        hint.textContent = "輸入實際數字，例如 1377978";
-      }
-    }
-
-    function switchMode(newMode) {
-      if (state.inputMode === newMode) return;
-      const lvlExp = EXP_TABLE[state.level] || 1;
-      if (newMode === "pct") {
-        state.curPct = Math.floor((state.curExp / lvlExp) * 10000) / 100;
-      } else {
-        state.curExp = Math.round((state.curPct / 100) * lvlExp);
-      }
-      state.inputMode = newMode;
-      applyModeUI();
-      saveState();
-      calculate();
-    }
-
-    function onLevelChange() {
-      state.level = Math.min(199, Math.max(1, parseInt(document.getElementById("levelSelect").value) || 1));
-      const lvlExp = EXP_TABLE[state.level] || 1;
-      if (state.inputMode === "pct") {
-        state.curExp = Math.round((state.curPct / 100) * lvlExp);
-      } else {
-        state.curPct = Math.floor((state.curExp / lvlExp) * 10000) / 100;
-      }
-      saveState();
-      calculate();
-    }
-
     function loadState() {
       initLevelSelect();
-      const saved = localStorage.getItem("artale_pq_calc_v3");
+      const saved = localStorage.getItem("artale_pq_calc_simple_v1");
       if (saved) {
         try {
           state = { ...state, ...JSON.parse(saved) };
@@ -472,29 +306,17 @@
       }
       document.getElementById("levelSelect").value = state.level;
       document.getElementById("pqSelect").value = state.pq;
-      applyModeUI();
       updateMultButtons();
       calculate();
     }
 
     function saveState() {
-      localStorage.setItem("artale_pq_calc_v3", JSON.stringify(state));
+      localStorage.setItem("artale_pq_calc_simple_v1", JSON.stringify(state));
     }
 
     function saveAndCalc() {
       state.level = Math.min(199, Math.max(1, parseInt(document.getElementById("levelSelect").value) || 1));
       state.pq = document.getElementById("pqSelect").value;
-      const rawVal = parseFloat(document.getElementById("curExpInput").value) || 0;
-      const lvlExp = EXP_TABLE[state.level] || 1;
-
-      if (state.inputMode === "pct") {
-        state.curPct = Math.min(99.99, Math.max(0, rawVal));
-        state.curExp = Math.round((state.curPct / 100) * lvlExp);
-      } else {
-        state.curExp = Math.max(0, Math.floor(rawVal));
-        state.curPct = Math.floor((state.curExp / lvlExp) * 10000) / 100;
-      }
-
       saveState();
       calculate();
     }
@@ -533,60 +355,21 @@
     }
 
     function calculate() {
-      let simLevel = state.level;
-      let simExp = state.curExp;
-      let totalEarnedByRuns = 0;
-
-      for (let i = 0; i < state.runsDone; i++) {
-        if (simLevel >= 200) break;
-        const gained = getBaseExp(state.pq, simLevel) * state.mult;
-        totalEarnedByRuns += gained;
-        simExp += gained;
-
-        while (simLevel < 200 && simExp >= (EXP_TABLE[simLevel] || Infinity)) {
-          simExp -= EXP_TABLE[simLevel];
-          simLevel++;
-        }
-      }
-
-      const leveledUpCount = simLevel - state.level;
-      const needTotal = EXP_TABLE[simLevel] || 0;
-      const perRunNow = getBaseExp(state.pq, simLevel) * state.mult;
-      const remain = Math.max(0, needTotal - simExp);
-      const pct = needTotal > 0 ? Math.min(100, (simExp / needTotal) * 100) : 100;
-      const pctFloor = Math.floor(pct * 100) / 100;
-      const perRunPct = needTotal > 0 ? (perRunNow / needTotal) * 100 : 0;
+      const needTotal = EXP_TABLE[state.level] || 0;
+      const perRun = getBaseExp(state.pq, state.level) * state.mult;
+      const perRunPct = needTotal > 0 ? (perRun / needTotal) * 100 : 0;
       const perRunPctFloor = Math.floor(perRunPct * 100) / 100;
-      const runsLeft = (simLevel < 200 && perRunNow > 0) ? Math.ceil(remain / perRunNow) : 0;
+      const runsNeeded = perRun > 0 ? Math.ceil(needTotal / perRun) : 0;
+      const runsRemain = Math.max(0, runsNeeded - state.runsDone);
 
-      document.getElementById("currentLevelBadge").textContent =
-        leveledUpCount > 0 ? `Lv.${simLevel} (+${leveledUpCount})` : `Lv.${simLevel}`;
-      document.getElementById("needTotalExp").textContent =
-        simLevel >= 200 ? "已滿級" : needTotal.toLocaleString();
-      document.getElementById("remainExp").textContent =
-        simLevel >= 200 ? "0" : remain.toLocaleString();
-      document.getElementById("progressBar").style.width = pctFloor.toFixed(2) + "%";
-      document.getElementById("progressText").textContent =
-        `${pctFloor.toFixed(2)}% （${simExp.toLocaleString()} / ${needTotal.toLocaleString()}）`;
-
-      document.getElementById("perRunExp").textContent = perRunNow.toLocaleString();
+      document.getElementById("needTotalExp").textContent = needTotal.toLocaleString();
+      document.getElementById("perRunExp").textContent = perRun.toLocaleString();
       document.getElementById("perRunPct").textContent = perRunPctFloor.toFixed(2) + "%";
 
-      document.getElementById("runsDoneText").textContent = state.runsDone;
-      document.getElementById("runsLeftTitle").textContent =
-        simLevel >= 200 ? "已達最高等級" : `距離 Lv.${simLevel + 1} 還需要打`;
-      document.getElementById("runsLeftText").textContent =
-        simLevel >= 200 ? "完成！" : `${runsLeft} 場`;
-      document.getElementById("afterRunsSummary").textContent =
-        `累計已賺取經驗：${totalEarnedByRuns.toLocaleString()}`;
-
-      const banner = document.getElementById("levelUpBanner");
-      if (leveledUpCount > 0) {
-        banner.style.display = "block";
-        banner.textContent = `已自動升級至 Lv.${simLevel}（連升 ${leveledUpCount} 級），溢出經驗 ${simExp.toLocaleString()} 已帶入！`;
-      } else {
-        banner.style.display = "none";
-      }
+      document.getElementById("runsTotalTitle").textContent = `Lv.${state.level} → Lv.${state.level + 1}（滿級距）共需打`;
+      document.getElementById("runsTotalText").textContent = `${runsNeeded} 場`;
+      document.getElementById("runsRemainSub").innerHTML =
+        `已打 <strong>${state.runsDone}</strong> 場 ｜ 參考還差 <strong>${runsRemain}</strong> 場`;
     }
 
     loadState();
