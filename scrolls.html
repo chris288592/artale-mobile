@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Artale 價值卷軸圖鑑</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #263349;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #fbbf24;
+      --gold-bg: rgba(251, 191, 36, 0.14);
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.14);
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.14);
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.14);
+      --purple: #c084fc;
+      --purple-bg: rgba(192, 132, 252, 0.14);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      margin: 0;
+      background: linear-gradient(135deg, #fde68a, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .badge-count {
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .btn-icon {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-icon:active { transform: scale(0.96); }
+
+    /* Mode Switch */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 7px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.18s;
+    }
+    .mode-tab.active {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    /* Search & Controls */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .search-box {
+      flex: 1;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 32px 9px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-input::placeholder { color: var(--muted); }
+
+    .clear-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #475569;
+      color: #fff;
+      border: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 12px;
+      line-height: 20px;
+      text-align: center;
+      cursor: pointer;
+      display: none;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .select-ctrl {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      outline: none;
+      width: 100%;
+    }
+
+    /* Part Filter Pills */
+    .pills-wrap {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .pills-wrap::-webkit-scrollbar { display: none; }
+
+    .pill {
+      flex: 0 0 auto;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pill.active {
+      background: var(--gold-bg);
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+
+    /* Notice Banner */
+    .banner {
+      margin: 10px 14px 0;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      display: none;
+    }
+    .banner.warn {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: rgba(251, 191, 36, 0.4);
+      color: #fde68a;
+    }
+
+    /* Main List */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 14px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Scroll Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .card.high-value {
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+
+    .card-header {
+      padding: 12px 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+
+    .tag-part { background: var(--accent-bg); color: var(--accent); }
+    .tag-100 { background: var(--green-bg); color: var(--green); }
+    .tag-60 { background: var(--gold-bg); color: var(--gold); }
+    .tag-10 { background: var(--rose-bg); color: var(--rose); }
+    .tag-30 { background: var(--purple-bg); color: var(--purple); }
+
+    .scroll-name {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .price-box {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .price-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .price-val {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+    .price-val.mega {
+      font-size: 1.04rem;
+      color: #fde047;
+      text-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+    }
+
+    /* Monster Grid inside Scroll Card */
+    .mob-grid {
+      padding: 10px 12px 12px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 560px) {
+      .mob-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .mob-item {
+      background: var(--surface-2);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mob-item.matched {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    .mob-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .mob-stats {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 0.72rem;
+    }
+
+    .lv-badge {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+    .lv-badge.easy {
+      background: rgba(52, 211, 153, 0.16);
+      color: #6ee7b7;
+    }
+    .lv-badge.hard {
+      background: rgba(251, 113, 133, 0.16);
+      color: #fda4af;
+    }
+
+    .exp-text {
+      color: var(--muted);
+    }
+
+    /* Monster Reverse View */
+    .mob-card-drops {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .drop-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+
+    .drop-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .drop-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .drop-price {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 0 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-top">
+      <div class="title-wrap">
+        <h1 class="title">📜 Artale 價值卷軸圖鑑</h1>
+        <span class="badge-count" id="countBadge">載入中...</span>
+      </div>
+      <button class="btn-icon" id="refreshBtn" title="重新同步試算表">🔄 同步</button>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="scroll">📜 依卷軸找怪</button>
+      <button class="mode-tab" data-mode="monster">👾 依怪物反查</button>
+    </div>
+
+    <div class="search-row">
+      <div class="search-box">
+        <input type="text" id="searchInput" class="search-input" placeholder="搜尋卷軸或怪物（如：上衣幸運、木乃伊犬）" />
+        <button class="clear-btn" id="clearBtn">✕</button>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <select id="sortSelect" class="select-ctrl">
+        <option value="price-desc">排序：參考價 高 → 低</option>
+        <option value="price-asc">排序：參考價 低 → 高</option>
+        <option value="sheet">排序：試算表原順序</option>
+      </select>
+      <select id="levelSelect" class="select-ctrl">
+        <option value="999">怪物等級：全部顯示</option>
+        <option value="50">怪物等級：Lv.50 以下</option>
+        <option value="60">怪物等級：Lv.60 以下</option>
+        <option value="80">怪物等級：Lv.80 以下</option>
+        <option value="100">怪物等級：Lv.100 以下</option>
+      </select>
+    </div>
+
+    <div class="pills-wrap" id="partPills"></div>
+  </header>
+
+  <div class="banner" id="statusBanner"></div>
+  <main class="container" id="listContainer"></main>
+
+  <footer class="footer">
+    資料來源：Google 試算表即時同步｜整理：克里斯
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 【設定區】請把 Google 試算表「發布到網路」產生的 CSV 連結貼到下方引號內
+    // 步驟：試算表左上角「檔案」→「共用」→「發布到網路」
+    //       → 選擇「卷軸圖鑑（直向並列）」→ 格式選「逗號分隔值 (.csv)」→「發布」
+    // =========================================================================
+    const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT3Mm_Sn9WJyGe4ja-yBWnd86tfg_dlLyTR66Upoz65tpTOQKNmjj_4V4bWCB4E0yAjngofGLKrRCbN/pub?gid=20261227&single=true&output=csv';
+
+    // 內建預覽資料（尚未填入 CSV_URL 或離線時會先顯示，填入連結後即自動即時同步）
+    const FALLBACK_CSV = `
+,頭盔,頭盔,頭盔,頭盔,套服,套服,上衣,上衣,下衣,下衣,武器,武器,耳環,耳環,手套,鞋子
+,頭盔智力卷軸100%,頭盔敏捷卷軸100%,頭盔敏捷卷軸60%,頭盔敏捷卷軸10%,套服幸運卷軸100%,套服力量卷軸10%,上衣幸運卷軸60%,上衣力量卷軸10%,下衣敏捷性卷軸10%,下衣敏捷性卷軸60%,弓攻擊力卷軸10%,指虎攻擊力卷軸10%,耳環敏捷卷軸60%,耳環智力卷軸10%,手套攻擊力卷軸60%,鞋子跳躍力卷軸10%
+,約 500～530 萬,約 300 萬+,約 7,000 萬,約 550 萬,約 200 萬,約 700 萬,約 2,000 萬+,約 400 萬,約620萬,約2200萬,約 400 萬,約 100 多萬,約 3,600 萬,約 300 萬,約 500～600 萬,約 100 萬
+,"蝙蝠 
+Lv.20
+EXP 33","小幽靈
+Lv.35
+EXP 70","月妙
+Lv.45
+EXP 110","格雷隊長
+Lv.45
+EXP 110","功夫熊
+Lv.56
+EXP 185","紅色蜥蜴
+Lv.40
+EXP 95","木乃伊犬
+Lv.47
+EXP 117","木乃伊犬
+Lv.47
+EXP 117","遠古木妖
+Lv.68
+112","黑龍
+Lv.68
+265","風獨眼獸
+Lv.35
+EXP 70","發芽木妖
+Lv.19
+EXP 33","強化鋰礦穆太
+Lv.50
+EXP 135","山羊
+Lv.30
+EXP 58","馬堤安
+Lv.41
+EXP 99","菇菇寶貝
+Lv.8
+EXP 15"
+,"紅螃蟹
+Lv.37
+EXP 80","強化鋰礦穆太
+Lv.50
+EXP 135","妖魔隊長
+Lv.46
+EXP 115","功夫熊
+Lv.56
+EXP 185","殭屍
+Lv.57
+EXP 190","梅花鹿
+Lv.58
+EXP 205","千年人蔘
+Lv.54
+EXP 168","礦山殭屍
+Lv.57
+EXP 190","烏賊怪
+Lv.94
+EXP 2,200","橡木甲蟲
+Lv.72
+295","黑妖苗
+Lv.35
+EXP 75","黃蜘蛛
+Lv.23
+EXP 42","書靈
+Lv.55
+EXP 175","黑妖苗三兄弟
+Lv.38
+EXP 85","進化妖魔
+Lv.41
+EXP 99","小仙人掌
+Lv.22
+EXP 37"
+,"白狼
+Lv.58
+EXP 220","黑鱷魚
+Lv.52
+EXP 170","格雷元老
+Lv.49
+EXP 580","狼人
+Lv.75
+EXP 350","黑暗萊西
+Lv.74
+EXP 340","綠色鬼怪
+Lv.70
+EXP 800","奈歐洛伊德
+Lv.58
+EXP 205","黑企鵝王
+Lv.64
+EXP 250","遠古妖精
+Lv.108
+EXP 4,000","黑暗萊西
+Lv.74
+EXP 340","街頭混混
+Lv.159
+EXP 51,260","鱷魚
+Lv.32
+EXP 60","黑色小雪球
+Lv.56
+EXP 180","粉紅小海豹
+Lv.38
+EXP 85","培利堤安
+Lv.44
+EXP 105","利堤
+Lv.32
+EXP 60"
+,"黑龍
+Lv.68
+265","黑色小雪球
+Lv.56
+EXP 180","礦山殭屍
+Lv.57
+EXP 190","怨靈發條熊隊長
+Lv.89
+EXP 1,720","藍色雙角龍
+Lv.90
+EXP 1,730","特貝爾芬
+Lv.77
+EXP 385","黑曜石巨人
+Lv.58
+EXP 200","黑格里芬
+Lv.73
+EXP 320","不明飛天物
+Lv.121
+EXP 5,700","雪吉拉戰車
+Lv.78
+EXP 400",,"紅螃蟹
+Lv.37
+EXP 80","冰龍
+Lv.64
+EXP 250","機械章魚王
+Lv.38
+EXP 85","小虎
+Lv.50
+EXP 140","骷髏犬
+Lv.44
+EXP 107"
+,"綠色鬼怪
+Lv.70
+EXP 800",,"回憶的祭司
+Lv.91
+EXP 1,900","巨人維京
+Lv.98
+EXP 2,600","暴走族組長
+Lv.164
+EXP 65,240","遠古妖精
+Lv.108
+EXP 4,000","短刃龍戰士
+Lv.100
+EXP 3,000","幼年龍
+Lv.102
+EXP 3,800","紅色泳圈
+Lv.129
+EXP 6,730",,,"砂巨人
+Lv.40
+EXP 95","維京
+Lv.93
+EXP2,100","藍色戰鬥機
+Lv.38
+EXP 85","小雪球
+Lv.50
+EXP 135","月光精靈
+Lv.45
+EXP 105"
+,,,"章魚怪
+Lv.127
+EXP 6,320",,,"化石龍
+Lv.110
+EXP 4500",,"光明妖精
+Lv.109
+EXP 4,200",,,,"飆車猴
+Lv.47
+EXP 119","悔恨的神官
+Lv.109
+EXP 3600","百花香水
+Lv.69
+EXP 40/500","奈歐洛伊德
+Lv.58
+EXP 205","月妙
+Lv.45
+EXP 110"
+,,,,,,"不明飛天物
+Lv.121
+EXP 5,700",,"藍色泳圈
+Lv.131
+EXP 7,030",,,,"黑曜石巨人
+Lv.58
+EXP 200","幽靈船員
+Lv.136
+EXP 7,710","冥鐘
+Lv.70
+EXP 270","梅花鹿
+Lv.58
+EXP 205","青花蛇
+Lv.45
+EXP 110"
+,,,,,,"紅色泳圈
+Lv.129
+EXP 6,730",,,,,,"鱷魚克洛克
+Lv.64
+EXP 250","暴走族組長
+Lv.164
+EXP 65,240","黃色鬼怪
+Lv.70
+EXP 800","混種石巨人
+Lv.59
+EXP 210","甜心香水
+Lv.65
+25/400"
+,,,,,,,,,,,,"邪惡侏儒怪
+Lv.76
+EXP 370",,"狼人
+Lv.75
+EXP 350","幽靈發條熊
+Lv.63
+EXP 245","大副凱丁
+Lv.70
+EXP 282"
+,,,,,,,,,,,,"黑吉拉戰車
+Lv.82
+EXP 900",,"鬼兔妮
+Lv.75
+EXP 770","骷髏士官
+Lv.63
+EXP 240","萊西
+Lv.70
+EXP 270"
+,,,,,,,,,,,,"維京
+Lv.93
+EXP 2,100",,"黑翼龍
+Lv.103
+EXP 3,150","致命烏賊怪
+Lv.97
+EXP 2,500",
+,,,,,,,,,,,,"雙刀龍戰士
+Lv.105
+EXP 3,700",,"雙刀龍戰士
+Lv.105
+EXP 3,700","電擊象 (Lv.156)",
+,,,,,,,,,,,,,,"悔恨的守護兵
+Lv.113
+EXP 4,500","變形雪吉拉 (Lv.158)",
+,,,,,,,,,,,,,,"狂暴者
+Lv.142
+EXP 8,620",,`;
+
+    // State
+    let scrollsData = [];
+    let currentMode = 'scroll'; // 'scroll' | 'monster'
+    let selectedPart = '全部';
+
+    // RFC 4180 CSV Parser (supports multiline quoted cells)
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(cell);
+            cell = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    // Parse price string into numeric value (unit: 萬) for sorting
+    function parsePriceNum(priceStr) {
+      if (!priceStr) return 0;
+      const cleaned = priceStr.replace(/,/g, '');
+      const match = cleaned.match(/(\d+(?:\.\d+)?)\s*(億|萬)?/);
+      if (!match) return 0;
+      let val = parseFloat(match[1]);
+      if (cleaned.includes('億')) val *= 10000;
+      return val;
+    }
+
+    // Parse monster cell text into { name, level, exp }
+    function parseMonsterCell(raw) {
+      const text = raw.trim();
+      if (!text) return null;
+
+      // Case 1: Single line like "電擊象 (Lv.156)"
+      const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (lines.length === 1) {
+        const m = lines[0].match(/^(.+?)\s*[\(（]?\s*Lv\.?\s*(\d+)\s*[\)）]?(?:\s*(?:EXP\s*)?([\d,\/]+))?$/i);
+        if (m) {
+          return { name: m[1].trim(), level: parseInt(m[2], 10), exp: m[3] ? m[3].trim() : '' };
+        }
+        return { name: lines[0], level: null, exp: '' };
+      }
+
+      // Case 2: Multi-line like "蝙蝠\nLv.20\nEXP 33" or "黑龍\nLv.68\n265"
+      let name = lines[0];
+      let level = null;
+      let exp = '';
+
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i];
+        const lvMatch = line.match(/Lv\.?\s*(\d+)/i);
+        if (lvMatch) {
+          level = parseInt(lvMatch[1], 10);
+          continue;
+        }
+        const expMatch = line.match(/(?:EXP\s*)?([\d,]+(?:\/[\d,]+)?)/i);
+        if (expMatch) {
+          exp = expMatch[1];
+        }
+      }
+      return { name, level, exp };
+    }
+
+    // Convert 2D CSV grid (column-oriented) into structured scrolls array
+    function transformGrid(rows) {
+      // Find first row that has at least 2 non-empty cells (Parts row)
+      let partRowIdx = rows.findIndex(r => r.filter(c => c.trim() !== '').length >= 2);
+      if (partRowIdx === -1 || partRowIdx + 2 >= rows.length) return [];
+
+      const partRow = rows[partRowIdx];
+      const nameRow = rows[partRowIdx + 1];
+      const priceRow = rows[partRowIdx + 2];
+
+      const colCount = Math.max(partRow.length, nameRow.length, priceRow.length);
+      const result = [];
+
+      for (let c = 0; c < colCount; c++) {
+        const name = (nameRow[c] || '').trim();
+        if (!name) continue;
+
+        const part = (partRow[c] || '其他').trim();
+        const priceText = (priceRow[c] || '未標示').trim();
+        const priceNum = parsePriceNum(priceText);
+
+        // Extract % badge
+        const rateMatch = name.match(/(100%|60%|30%|15%|10%)/);
+        const rate = rateMatch ? rateMatch[1] : '';
+
+        const monsters = [];
+        for (let r = partRowIdx + 3; r < rows.length; r++) {
+          const cellVal = (rows[r] && rows[r][c]) ? rows[r][c].trim() : '';
+          if (!cellVal) continue;
+          const mob = parseMonsterCell(cellVal);
+          if (mob) monsters.push(mob);
+        }
+
+        result.push({
+          index: result.length,
+          part,
+          name,
+          rate,
+          priceText,
+          priceNum,
+          monsters
+        });
+      }
+      return result;
+    }
+
+    function showBanner(msg, isWarn = false) {
+      const el = document.getElementById('statusBanner');
+      if (!msg) {
+        el.style.display = 'none';
+        return;
+      }
+      el.textContent = msg;
+      el.className = isWarn ? 'banner warn' : 'banner';
+      el.style.display = 'block';
+    }
+
+    async function loadData() {
+      const badge = document.getElementById('countBadge');
+      badge.textContent = '同步中...';
+
+      const isConfigured = CSV_URL && CSV_URL.startsWith('http');
+      if (!isConfigured) {
+        scrollsData = transformGrid(parseCSV(FALLBACK_CSV));
+        showBanner('目前為內建預覽資料。將程式碼上方的 CSV_URL 換成你的試算表發布連結，即可即時同步！', true);
+        initParts();
+        render();
+        return;
+      }
+
+      try {
+        const sep = CSV_URL.includes('?') ? '&' : '?';
+        const res = await fetch(`${CSV_URL}${sep}t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const csvText = await res.text();
+        const parsed = transformGrid(parseCSV(csvText));
+        if (parsed.length === 0) throw new Error('解析不到卷軸資料');
+
+        scrollsData = parsed;
+        showBanner('');
+        initParts();
+        render();
+      } catch (err) {
+        console.error(err);
+        scrollsData = transformGrid(parseCSV(FALLBACK_CSV));
+        showBanner('⚠️ 讀取試算表失敗（請確認已發布為 CSV），目前已暫時顯示內建資料。', true);
+        initParts();
+        render();
+      }
+    }
+
+    function initParts() {
+      const parts = ['全部', ...new Set(scrollsData.map(s => s.part))];
+      const wrap = document.getElementById('partPills');
+      wrap.innerHTML = parts.map(p => `
+        <button class="pill ${p === selectedPart ? 'active' : ''}" data-part="${p}">${p}</button>
+      `).join('');
+
+      wrap.querySelectorAll('.pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedPart = btn.dataset.part;
+          wrap.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          render();
+        });
+      });
+    }
+
+    function getRateClass(rate) {
+      if (rate === '100%') return 'tag-100';
+      if (rate === '60%') return 'tag-60';
+      if (rate === '30%' || rate === '15%') return 'tag-30';
+      if (rate === '10%') return 'tag-10';
+      return '';
+    }
+
+    function getLvClass(lv) {
+      if (lv === null) return '';
+      if (lv <= 55) return 'easy';
+      if (lv >= 90) return 'hard';
+      return '';
+    }
+
+    function render() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sortBy = document.getElementById('sortSelect').value;
+      const maxLv = parseInt(document.getElementById('levelSelect').value, 10);
+      const container = document.getElementById('listContainer');
+      const badge = document.getElementById('countBadge');
+
+      document.getElementById('clearBtn').style.display = query ? 'block' : 'none';
+
+      if (currentMode === 'scroll') {
+        renderScrollMode(container, badge, query, sortBy, maxLv);
+      } else {
+        renderMonsterMode(container, badge, query, sortBy, maxLv);
+      }
+    }
+
+    function renderScrollMode(container, badge, query, sortBy, maxLv) {
+      let list = scrollsData.filter(item => {
+        if (selectedPart !== '全部' && item.part !== selectedPart) return false;
+
+        // Filter monsters by maxLv
+        const lvFilteredMobs = item.monsters.filter(m => m.level === null || m.level <= maxLv);
+        if (maxLv < 999 && lvFilteredMobs.length === 0) return false;
+
+        if (!query) return true;
+        const matchScroll = item.name.toLowerCase().includes(query) || item.part.toLowerCase().includes(query);
+        const matchMob = lvFilteredMobs.some(m => m.name.toLowerCase().includes(query));
+        return matchScroll || matchMob;
+      });
+
+      list = [...list].sort((a, b) => {
+        if (sortBy === 'price-desc') return b.priceNum - a.priceNum;
+        if (sortBy === 'price-asc') return a.priceNum - b.priceNum;
+        return a.index - b.index;
+      });
+
+      badge.textContent = `${list.length} 種卷軸`;
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="empty-state">找不到符合條件的卷軸或怪物 🍂</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const isMega = item.priceNum >= 1000;
+        const visibleMobs = item.monsters.filter(m => m.level === null || m.level <= maxLv);
+
+        const mobsHtml = visibleMobs.map(m => {
+          const isMatched = query && m.name.toLowerCase().includes(query);
+          return `
+            <div class="mob-item ${isMatched ? 'matched' : ''}">
+              <div class="mob-name">${m.name}</div>
+              <div class="mob-stats">
+                ${m.level !== null ? `<span class="lv-badge ${getLvClass(m.level)}">Lv.${m.level}</span>` : ''}
+                ${m.exp ? `<span class="exp-text">EXP ${m.exp}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="card ${isMega ? 'high-value' : ''}">
+            <div class="card-header">
+              <div>
+                <div class="card-meta">
+                  <span class="tag tag-part">${item.part}</span>
+                  ${item.rate ? `<span class="tag ${getRateClass(item.rate)}">${item.rate}</span>` : ''}
+                  <span class="tag">${visibleMobs.length} 隻怪</span>
+                </div>
+                <h2 class="scroll-name">${item.name}</h2>
+              </div>
+              <div class="price-box">
+                <span class="price-label">參考價</span>
+                <span class="price-val ${isMega ? 'mega' : ''}">${item.priceText}</span>
+              </div>
+            </div>
+            <div class="mob-grid">${mobsHtml}</div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderMonsterMode(container, badge, query, sortBy, maxLv) {
+      // Aggregate by monster name
+      const mobMap = new Map();
+
+      scrollsData.forEach(scroll => {
+        if (selectedPart !== '全部' && scroll.part !== selectedPart) return;
+        scroll.monsters.forEach(m => {
+          if (m.level !== null && m.level > maxLv) return;
+          if (!mobMap.has(m.name)) {
+            mobMap.set(m.name, {
+              name: m.name,
+              level: m.level,
+              exp: m.exp,
+              drops: [],
+              maxPrice: 0,
+              totalPrice: 0
+            });
+          }
+          const entry = mobMap.get(m.name);
+          if (entry.level === null && m.level !== null) entry.level = m.level;
+          if (!entry.exp && m.exp) entry.exp = m.exp;
+          entry.drops.push(scroll);
+          entry.maxPrice = Math.max(entry.maxPrice, scroll.priceNum);
+          entry.totalPrice += scroll.priceNum;
+        });
+      });
+
+      let mobs = Array.from(mobMap.values()).filter(m => {
+        if (!query) return true;
+        return m.name.toLowerCase().includes(query) ||
+               m.drops.some(d => d.name.toLowerCase().includes(query));
+      });
+
+      mobs.sort((a, b) => {
+        if (sortBy === 'price-desc') {
+          if (b.drops.length !== a.drops.length && b.totalPrice === a.totalPrice) return b.drops.length - a.drops.length;
+          return b.totalPrice - a.totalPrice;
+        }
+        if (sortBy === 'price-asc') return a.totalPrice - b.totalPrice;
+        // 'sheet' mode in monster view -> sort by level asc
+        return (a.level ?? 999) - (b.level ?? 999);
+      });
+
+      badge.textContent = `${mobs.length} 隻怪物`;
+
+      if (mobs.length === 0) {
+        container.innerHTML = `<div class="empty-state">找不到符合條件的怪物 🍂</div>`;
+        return;
+      }
+
+      container.innerHTML = mobs.map(m => {
+        const isMulti = m.drops.length >= 2;
+        const dropsHtml = m.drops.map(d => `
+          <div class="drop-row">
+            <div class="drop-left">
+              <span class="tag tag-part">${d.part}</span>
+              ${d.rate ? `<span class="tag ${getRateClass(d.rate)}">${d.rate}</span>` : ''}
+              <span class="drop-name">${d.name}</span>
+            </div>
+            <span class="drop-price">${d.priceText}</span>
+          </div>
+        `).join('');
+
+        return `
+          <article class="card ${isMulti ? 'high-value' : ''}">
+            <div class="card-header">
+              <div>
+                <div class="card-meta">
+                  ${m.level !== null ? `<span class="lv-badge ${getLvClass(m.level)}">Lv.${m.level}</span>` : ''}
+                  ${m.exp ? `<span class="tag">EXP ${m.exp}</span>` : ''}
+                  ${isMulti ? `<span class="tag tag-60">🔥 雙重以上大獎</span>` : ''}
+                </div>
+                <h2 class="scroll-name">${m.name}</h2>
+              </div>
+              <div class="price-box">
+                <span class="price-label">掉落卷軸</span>
+                <span class="price-val">${m.drops.length} 種</span>
+              </div>
+            </div>
+            <div class="mob-card-drops">${dropsHtml}</div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Event listeners
+    document.getElementById('searchInput').addEventListener('input', render);
+    document.getElementById('sortSelect').addEventListener('change', render);
+    document.getElementById('levelSelect').addEventListener('change', render);
+    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      document.getElementById('searchInput').value = '';
+      render();
+    });
+
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        currentMode = tab.dataset.mode;
+        document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        // Update sort label hint for monster mode
+        const sheetOpt = document.querySelector('#sortSelect option[value="sheet"]');
+        sheetOpt.textContent = currentMode === 'monster' ? '排序：怪物等級 低 → 高' : '排序：試算表原順序';
+        render();
+      });
+    });
+
+    // Init
+    loadData();
+  </script>
+</body>
+</html
