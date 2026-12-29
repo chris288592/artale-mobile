@@ -6,22 +6,22 @@
   <title>Artale 價值卷軸圖鑑</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #263349;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --gold: #fbbf24;
-      --gold-bg: rgba(251, 191, 36, 0.14);
-      --accent: #38bdf8;
-      --accent-bg: rgba(56, 189, 248, 0.14);
-      --green: #34d399;
-      --green-bg: rgba(52, 211, 153, 0.14);
-      --rose: #fb7185;
-      --rose-bg: rgba(251, 113, 133, 0.14);
-      --purple: #c084fc;
-      --purple-bg: rgba(192, 132, 252, 0.14);
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #1f2937;
+      --muted: #64748b;
+      --gold: #b45309;
+      --gold-bg: #fef3c7;
+      --accent: #2563eb;
+      --accent-bg: #eff6ff;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --rose: #be123c;
+      --rose-bg: #ffe4e6;
+      --purple: #7e22ce;
+      --purple-bg: #f3e8ff;
       --radius: 14px;
     }
 
@@ -41,11 +41,12 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       padding: 12px 14px 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
     }
 
     .header-top {
@@ -67,18 +68,17 @@
       font-weight: 800;
       letter-spacing: 0.3px;
       margin: 0;
-      background: linear-gradient(135deg, #fde68a, #fbbf24);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: #111827;
     }
 
     .badge-count {
       font-size: 0.72rem;
       color: var(--muted);
-      background: var(--surface);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       padding: 2px 7px;
       border-radius: 999px;
+      font-weight: 600;
     }
 
     .btn-icon {
@@ -88,29 +88,29 @@
       border-radius: 10px;
       padding: 6px 10px;
       font-size: 0.8rem;
+      font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 4px;
     }
-    .btn-icon:active { transform: scale(0.96); }
+    .btn-icon:active { transform: scale(0.96); background: var(--surface-2); }
 
     /* Mode Switch */
     .mode-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      background: var(--surface);
+      background: #e5e7eb;
       padding: 4px;
       border-radius: 12px;
-      border: 1px solid var(--border);
       margin-bottom: 10px;
     }
 
     .mode-tab {
       border: none;
       background: transparent;
-      color: var(--muted);
+      color: #4b5563;
       font-size: 0.86rem;
       font-weight: 700;
       padding: 7px 8px;
@@ -119,8 +119,9 @@
       transition: 0.18s;
     }
     .mode-tab.active {
-      background: var(--accent);
-      color: #0f172a;
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
 
     /* Search & Controls */
@@ -137,24 +138,24 @@
 
     .search-input {
       width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
       color: var(--text);
       border-radius: 10px;
       padding: 9px 32px 9px 12px;
       font-size: 0.92rem;
       outline: none;
     }
-    .search-input:focus { border-color: var(--accent); }
-    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--accent); background: #fff; }
+    .search-input::placeholder { color: #94a3b8; }
 
     .clear-btn {
       position: absolute;
       right: 8px;
       top: 50%;
       transform: translateY(-50%);
-      background: #475569;
-      color: #fff;
+      background: #cbd5e1;
+      color: #334155;
       border: none;
       width: 20px;
       height: 20px;
@@ -176,13 +177,14 @@
     .select-ctrl {
       background: var(--surface);
       color: var(--text);
-      border: 1px solid var(--border);
+      border: 1px solid #d1d5db;
       border-radius: 10px;
       padding: 7px 10px;
       font-size: 0.82rem;
       outline: none;
       width: 100%;
     }
+    .select-ctrl:focus { border-color: var(--accent); }
 
     /* Part Filter Pills */
     .pills-wrap {
@@ -197,7 +199,7 @@
     .pill {
       flex: 0 0 auto;
       background: var(--surface);
-      color: var(--muted);
+      color: #4b5563;
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 5px 12px;
@@ -207,9 +209,9 @@
       transition: 0.15s;
     }
     .pill.active {
-      background: var(--gold-bg);
-      color: var(--gold);
-      border-color: rgba(251, 191, 36, 0.55);
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
     }
 
     /* Notice Banner */
@@ -218,15 +220,15 @@
       padding: 9px 12px;
       border-radius: 10px;
       font-size: 0.78rem;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #bae6fd;
+      background: var(--accent-bg);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
       display: none;
     }
     .banner.warn {
-      background: rgba(251, 191, 36, 0.12);
-      border-color: rgba(251, 191, 36, 0.4);
-      color: #fde68a;
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #92400e;
     }
 
     /* Main List */
@@ -245,16 +247,16 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
     }
 
     .card.high-value {
-      border-color: rgba(251, 191, 36, 0.5);
+      border-color: #f59e0b;
     }
 
     .card-header {
       padding: 12px 14px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent);
+      background: #ffffff;
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
@@ -275,8 +277,8 @@
       font-weight: 700;
       padding: 2px 7px;
       border-radius: 6px;
-      background: var(--surface-2);
-      color: var(--muted);
+      background: #f1f5f9;
+      color: #475569;
     }
 
     .tag-part { background: var(--accent-bg); color: var(--accent); }
@@ -288,7 +290,7 @@
     .scroll-name {
       font-size: 1.02rem;
       font-weight: 800;
-      color: var(--text);
+      color: #111827;
       margin: 0;
     }
 
@@ -306,13 +308,12 @@
     .price-val {
       font-size: 0.96rem;
       font-weight: 800;
-      color: var(--gold);
+      color: #d97706;
       white-space: nowrap;
     }
     .price-val.mega {
       font-size: 1.04rem;
-      color: #fde047;
-      text-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+      color: #b45309;
     }
 
     /* Monster Grid inside Scroll Card */
@@ -321,6 +322,7 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
+      background: var(--surface-2);
     }
 
     @media (min-width: 560px) {
@@ -328,8 +330,8 @@
     }
 
     .mob-item {
-      background: var(--surface-2);
-      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: #ffffff;
+      border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 10px;
       display: flex;
@@ -339,7 +341,7 @@
 
     .mob-item.matched {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.15);
+      background: var(--accent-bg);
     }
 
     .mob-name {
@@ -358,19 +360,19 @@
     }
 
     .lv-badge {
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
+      background: #e0f2fe;
+      color: #0369a1;
       padding: 1px 6px;
       border-radius: 5px;
       font-weight: 700;
     }
     .lv-badge.easy {
-      background: rgba(52, 211, 153, 0.16);
-      color: #6ee7b7;
+      background: #dcfce7;
+      color: #15803d;
     }
     .lv-badge.hard {
-      background: rgba(251, 113, 133, 0.16);
-      color: #fda4af;
+      background: #ffe4e6;
+      color: #be123c;
     }
 
     .exp-text {
@@ -383,6 +385,7 @@
       display: flex;
       flex-direction: column;
       gap: 7px;
+      background: var(--surface-2);
     }
 
     .drop-row {
@@ -390,7 +393,8 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      background: var(--surface-2);
+      background: #ffffff;
+      border: 1px solid var(--border);
       padding: 8px 10px;
       border-radius: 10px;
     }
@@ -405,12 +409,13 @@
     .drop-name {
       font-size: 0.88rem;
       font-weight: 700;
+      color: var(--text);
     }
 
     .drop-price {
       font-size: 0.84rem;
       font-weight: 700;
-      color: var(--gold);
+      color: #d97706;
       white-space: nowrap;
     }
 
@@ -491,14 +496,8 @@
   </footer>
 
   <script>
-    // =========================================================================
-    // 【設定區】請把 Google 試算表「發布到網路」產生的 CSV 連結貼到下方引號內
-    // 步驟：試算表左上角「檔案」→「共用」→「發布到網路」
-    //       → 選擇「卷軸圖鑑（直向並列）」→ 格式選「逗號分隔值 (.csv)」→「發布」
-    // =========================================================================
     const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT3Mm_Sn9WJyGe4ja-yBWnd86tfg_dlLyTR66Upoz65tpTOQKNmjj_4V4bWCB4E0yAjngofGLKrRCbN/pub?gid=450238822&single=true&output=csv';
 
-    // 內建預覽資料（尚未填入 CSV_URL 或離線時會先顯示，填入連結後即自動即時同步）
     const FALLBACK_CSV = `
 ,頭盔,頭盔,頭盔,頭盔,套服,套服,上衣,上衣,下衣,下衣,武器,武器,耳環,耳環,手套,鞋子
 ,頭盔智力卷軸100%,頭盔敏捷卷軸100%,頭盔敏捷卷軸60%,頭盔敏捷卷軸10%,套服幸運卷軸100%,套服力量卷軸10%,上衣幸運卷軸60%,上衣力量卷軸10%,下衣敏捷性卷軸10%,下衣敏捷性卷軸60%,弓攻擊力卷軸10%,指虎攻擊力卷軸10%,耳環敏捷卷軸60%,耳環智力卷軸10%,手套攻擊力卷軸60%,鞋子跳躍力卷軸10%
@@ -747,7 +746,6 @@ EXP 8,620",,`;
     let currentMode = 'scroll'; // 'scroll' | 'monster'
     let selectedPart = '全部';
 
-    // RFC 4180 CSV Parser (supports multiline quoted cells)
     function parseCSV(text) {
       const rows = [];
       let row = [];
@@ -796,7 +794,6 @@ EXP 8,620",,`;
       return rows;
     }
 
-    // Parse price string into numeric value (unit: 萬) for sorting
     function parsePriceNum(priceStr) {
       if (!priceStr) return 0;
       const cleaned = priceStr.replace(/,/g, '');
@@ -807,12 +804,10 @@ EXP 8,620",,`;
       return val;
     }
 
-    // Parse monster cell text into { name, level, exp }
     function parseMonsterCell(raw) {
       const text = raw.trim();
       if (!text) return null;
 
-      // Case 1: Single line like "電擊象 (Lv.156)"
       const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       if (lines.length === 1) {
         const m = lines[0].match(/^(.+?)\s*[\(（]?\s*Lv\.?\s*(\d+)\s*[\)）]?(?:\s*(?:EXP\s*)?([\d,\/]+))?$/i);
@@ -822,7 +817,6 @@ EXP 8,620",,`;
         return { name: lines[0], level: null, exp: '' };
       }
 
-      // Case 2: Multi-line like "蝙蝠\nLv.20\nEXP 33" or "黑龍\nLv.68\n265"
       let name = lines[0];
       let level = null;
       let exp = '';
@@ -842,7 +836,6 @@ EXP 8,620",,`;
       return { name, level, exp };
     }
 
-    // Convert 2D CSV grid (column-oriented) into structured scrolls array
     function transformGrid(rows) {
       let partRowIdx = rows.findIndex(r => r.filter(c => c.trim() !== '').length >= 2);
       if (partRowIdx === -1 || partRowIdx + 2 >= rows.length) return [];
@@ -972,7 +965,6 @@ EXP 8,620",,`;
 
       document.getElementById('clearBtn').style.display = query ? 'block' : 'none';
 
-      // 解析區間 [minLv, maxLv]
       let minLv = 0, maxLv = 999;
       if (lvRange !== 'all') {
         const parts = lvRange.split('-').map(Number);
@@ -991,7 +983,6 @@ EXP 8,620",,`;
       let list = scrollsData.filter(item => {
         if (selectedPart !== '全部' && item.part !== selectedPart) return false;
 
-        // 依等級區間篩選怪物
         const lvFilteredMobs = item.monsters.filter(m => {
           if (lvRange === 'all') return true;
           return m.level !== null && m.level >= minLv && m.level <= maxLv;
@@ -1060,7 +1051,6 @@ EXP 8,620",,`;
     }
 
     function renderMonsterMode(container, badge, query, sortBy, lvRange, minLv, maxLv) {
-      // Aggregate by monster name
       const mobMap = new Map();
 
       scrollsData.forEach(scroll => {
@@ -1143,7 +1133,6 @@ EXP 8,620",,`;
       }).join('');
     }
 
-    // Event listeners
     document.getElementById('searchInput').addEventListener('input', render);
     document.getElementById('sortSelect').addEventListener('change', render);
     document.getElementById('levelSelect').addEventListener('change', render);
@@ -1164,7 +1153,6 @@ EXP 8,620",,`;
       });
     });
 
-    // Init
     loadData();
   </script>
 </body>
