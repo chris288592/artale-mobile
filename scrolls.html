@@ -465,11 +465,19 @@
         <option value="sheet">排序：試算表原順序</option>
       </select>
       <select id="levelSelect" class="select-ctrl">
-        <option value="999">怪物等級：全部顯示</option>
-        <option value="50">怪物等級：Lv.50 以下</option>
-        <option value="60">怪物等級：Lv.60 以下</option>
-        <option value="80">怪物等級：Lv.80 以下</option>
-        <option value="100">怪物等級：Lv.100 以下</option>
+        <option value="all">怪物等級：全部顯示</option>
+        <option value="1-10">Lv.1 - 10</option>
+        <option value="11-20">Lv.11 - 20</option>
+        <option value="21-30">Lv.21 - 30</option>
+        <option value="31-40">Lv.31 - 40</option>
+        <option value="41-50">Lv.41 - 50</option>
+        <option value="51-60">Lv.51 - 60</option>
+        <option value="61-70">Lv.61 - 70</option>
+        <option value="71-80">Lv.71 - 80</option>
+        <option value="81-90">Lv.81 - 90</option>
+        <option value="91-100">Lv.91 - 100</option>
+        <option value="101-120">Lv.101 - 120</option>
+        <option value="121-200">Lv.121 以上</option>
       </select>
     </div>
 
@@ -837,7 +845,6 @@ EXP 8,620",,`;
 
     // Convert 2D CSV grid (column-oriented) into structured scrolls array
     function transformGrid(rows) {
-      // Find first row that has at least 2 non-empty cells (Parts row)
       let partRowIdx = rows.findIndex(r => r.filter(c => c.trim() !== '').length >= 2);
       if (partRowIdx === -1 || partRowIdx + 2 >= rows.length) return [];
 
@@ -856,7 +863,6 @@ EXP 8,620",,`;
         const priceText = (priceRow[c] || '未標示').trim();
         const priceNum = parsePriceNum(priceText);
 
-        // Extract % badge
         const rateMatch = name.match(/(100%|60%|30%|15%|10%)/);
         const rate = rateMatch ? rateMatch[1] : '';
 
@@ -961,26 +967,37 @@ EXP 8,620",,`;
     function render() {
       const query = document.getElementById('searchInput').value.trim().toLowerCase();
       const sortBy = document.getElementById('sortSelect').value;
-      const maxLv = parseInt(document.getElementById('levelSelect').value, 10);
+      const lvRange = document.getElementById('levelSelect').value;
       const container = document.getElementById('listContainer');
       const badge = document.getElementById('countBadge');
 
       document.getElementById('clearBtn').style.display = query ? 'block' : 'none';
 
+      // 解析區間 [minLv, maxLv]
+      let minLv = 0, maxLv = 999;
+      if (lvRange !== 'all') {
+        const parts = lvRange.split('-').map(Number);
+        minLv = parts[0];
+        maxLv = parts[1];
+      }
+
       if (currentMode === 'scroll') {
-        renderScrollMode(container, badge, query, sortBy, maxLv);
+        renderScrollMode(container, badge, query, sortBy, lvRange, minLv, maxLv);
       } else {
-        renderMonsterMode(container, badge, query, sortBy, maxLv);
+        renderMonsterMode(container, badge, query, sortBy, lvRange, minLv, maxLv);
       }
     }
 
-    function renderScrollMode(container, badge, query, sortBy, maxLv) {
+    function renderScrollMode(container, badge, query, sortBy, lvRange, minLv, maxLv) {
       let list = scrollsData.filter(item => {
         if (selectedPart !== '全部' && item.part !== selectedPart) return false;
 
-        // Filter monsters by maxLv
-        const lvFilteredMobs = item.monsters.filter(m => m.level === null || m.level <= maxLv);
-        if (maxLv < 999 && lvFilteredMobs.length === 0) return false;
+        // 依等級區間篩選怪物
+        const lvFilteredMobs = item.monsters.filter(m => {
+          if (lvRange === 'all') return true;
+          return m.level !== null && m.level >= minLv && m.level <= maxLv;
+        });
+        if (lvRange !== 'all' && lvFilteredMobs.length === 0) return false;
 
         if (!query) return true;
         const matchScroll = item.name.toLowerCase().includes(query) || item.part.toLowerCase().includes(query);
@@ -1003,7 +1020,10 @@ EXP 8,620",,`;
 
       container.innerHTML = list.map(item => {
         const isMega = item.priceNum >= 1000;
-        const visibleMobs = item.monsters.filter(m => m.level === null || m.level <= maxLv);
+        const visibleMobs = item.monsters.filter(m => {
+          if (lvRange === 'all') return true;
+          return m.level !== null && m.level >= minLv && m.level <= maxLv;
+        });
 
         const mobsHtml = visibleMobs.map(m => {
           const isMatched = query && m.name.toLowerCase().includes(query);
@@ -1040,14 +1060,14 @@ EXP 8,620",,`;
       }).join('');
     }
 
-    function renderMonsterMode(container, badge, query, sortBy, maxLv) {
+    function renderMonsterMode(container, badge, query, sortBy, lvRange, minLv, maxLv) {
       // Aggregate by monster name
       const mobMap = new Map();
 
       scrollsData.forEach(scroll => {
         if (selectedPart !== '全部' && scroll.part !== selectedPart) return;
         scroll.monsters.forEach(m => {
-          if (m.level !== null && m.level > maxLv) return;
+          if (lvRange !== 'all' && (m.level === null || m.level < minLv || m.level > maxLv)) return;
           if (!mobMap.has(m.name)) {
             mobMap.set(m.name, {
               name: m.name,
@@ -1079,7 +1099,6 @@ EXP 8,620",,`;
           return b.totalPrice - a.totalPrice;
         }
         if (sortBy === 'price-asc') return a.totalPrice - b.totalPrice;
-        // 'sheet' mode in monster view -> sort by level asc
         return (a.level ?? 999) - (b.level ?? 999);
       });
 
@@ -1140,7 +1159,6 @@ EXP 8,620",,`;
         currentMode = tab.dataset.mode;
         document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
-        // Update sort label hint for monster mode
         const sheetOpt = document.querySelector('#sortSelect option[value="sheet"]');
         sheetOpt.textContent = currentMode === 'monster' ? '排序：怪物等級 低 → 高' : '排序：試算表原順序';
         render();
@@ -1151,4 +1169,4 @@ EXP 8,620",,`;
     loadData();
   </script>
 </body>
-</html
+</html>
