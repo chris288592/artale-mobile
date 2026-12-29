@@ -271,6 +271,7 @@
         <option value="moon">月妙的年糕 (1,600)</option>
         <option value="slime">超級綠水靈 / 超綠 (4,800)</option>
         <option value="101">時空的裂縫 / 101 (41,500)</option>
+        <option value="101_golem">時空的裂縫 / 101 - 只到泥人王 (19,000)</option>
         <option value="orbis_exp">女神的痕跡 - 經驗團 (24,700)</option>
         <option value="orbis_boss">女神的痕跡 - 王團全程 (59,400)</option>
         <option value="ppq_auto" selected>金勾海賊王 (依當下等級自動判斷)</option>
@@ -353,15 +354,16 @@
       191:1312399800,192:1384319309,193:1460180007,194:1540197871,195:1624600714,196:1713628833,197:1807535693,198:1906588648,199:2011069705,200:2121276324
     };
 
-    const PQ_BASE_EXP = {
-      moon: 1600,
-      slime: 4800,
-      "101": 41500,
-      orbis_exp: 24700,
-      orbis_boss: 59400,
-      rj_base: 195000,
-      rj_perfect: 210000
-    };
+const PQ_BASE_EXP = {
+  moon: 1600,
+  slime: 4800,
+  "101": 41500,
+  "101_golem": 19000,   // ← 加這一行！
+  orbis_exp: 24700,
+  orbis_boss: 59400,
+  rj_base: 195000,
+  rj_perfect: 210000
+};
 
     let state = {
       level: 1,
