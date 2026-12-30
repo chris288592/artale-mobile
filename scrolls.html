@@ -486,6 +486,14 @@
     </div>
 
     <div class="pills-wrap" id="partPills"></div>
+
+    <div class="pills-wrap" id="ratePills" style="margin-top: 6px;">
+      <button class="pill active" data-rate="全部">全部機率</button>
+      <button class="pill" data-rate="10%">10%</button>
+      <button class="pill" data-rate="60%">60%</button>
+      <button class="pill" data-rate="100%">100%</button>
+    </div>
+    
   </header>
 
   <div style="max-width: 720px; margin: 10px auto 0; padding: 0 14px;">
@@ -751,6 +759,7 @@ EXP 8,620",,`;
     let scrollsData = [];
     let currentMode = 'scroll'; // 'scroll' | 'monster'
     let selectedPart = '全部';
+    let selectedRate = '全部';
 
     function parseCSV(text) {
       const rows = [];
@@ -988,6 +997,7 @@ EXP 8,620",,`;
     function renderScrollMode(container, badge, query, sortBy, lvRange, minLv, maxLv) {
       let list = scrollsData.filter(item => {
         if (selectedPart !== '全部' && item.part !== selectedPart) return false;
+        if (selectedRate !== '全部' && item.rate !== selectedRate) return false;
 
         const lvFilteredMobs = item.monsters.filter(m => {
           if (lvRange === 'all') return true;
@@ -1061,6 +1071,7 @@ EXP 8,620",,`;
 
       scrollsData.forEach(scroll => {
         if (selectedPart !== '全部' && scroll.part !== selectedPart) return;
+        if (selectedRate !== '全部' && scroll.rate !== selectedRate) return;
         scroll.monsters.forEach(m => {
           if (lvRange !== 'all' && (m.level === null || m.level < minLv || m.level > maxLv)) return;
           if (!mobMap.has(m.name)) {
@@ -1158,7 +1169,16 @@ EXP 8,620",,`;
         render();
       });
     });
-
+    
+    document.querySelectorAll('#ratePills .pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedRate = btn.dataset.rate;
+        document.querySelectorAll('#ratePills .pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+    
     loadData();
   </script>
 </body>
